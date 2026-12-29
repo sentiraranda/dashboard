@@ -34,7 +34,6 @@ Abre <http://localhost:8000/>. Si abres `index.html` con doble clic no funciona,
 |---|---|
 | `index.html` | El panel completo: HTML y JavaScript |
 | `datos/*.csv` | Los datos que lee el panel |
-| `datos/*.gsheet` | Accesos directos a hojas de Google. El panel no los usa |
 | `tailwind.input.css`, `tailwind.config.js` | Estilos de origen y colores de la marca |
 | `tailwind.css` | Estilos compilados. No se edita a mano |
 | `titulos.py` | Genera los títulos `img/titulo-*.svg` |
