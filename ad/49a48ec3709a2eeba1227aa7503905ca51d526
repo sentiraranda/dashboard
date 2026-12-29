@@ -1,0 +1,27 @@
+datos/presupuesto-2025.csv
+  s_4eb696e276f051::t_be3a1a2bb87972 2,4,9-11,22-25,33-36,38,90,93,98,100,102,115-116,118,136-137,149-152,167,169,179
+datos/programa-electoral.csv
+  s_4eb696e276f051::t_b4d1f9946eb750 9,27,42,44,55,57,59,63,66,78,82,84,92-93,96,99,110,112,117,119-121,130,132,135,151,166-167,169,173,175,177,196,256,265-266
+dashboard/index.html
+  s_4eb696e276f051::t_b4d1f9946eb750 904
+datos/presupuesto-2024.csv
+  s_4eb696e276f051::t_be3a1a2bb87972 38,41,45
+datos/presupuesto-2026.csv
+  s_4eb696e276f051::t_b4d1f9946eb750 4-5,10,15,20,29-30,33-38,49,57-58,65,69,71,78,84,89,94,124-125,137,151-153,156,161-162,168,175,184,200,205,215-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad49a48ec3709a2eeba1227aa7503905ca51d526",
+  "prompts": {},
+  "sessions": {
+    "s_4eb696e276f051": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0fe3eb10-769f-4114-8d21-9be721e6dd03",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
