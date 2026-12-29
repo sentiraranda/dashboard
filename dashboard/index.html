@@ -901,7 +901,7 @@ function renderPE() {
 
   /* owner bar */
   const owners = uniqueSorted(DATA.pe, r => r.owner);
-  const statusKeys = ['REALIZADO','EN PROGRESO','PENDIENTE DE EJECUTAR','CUMPLIDO PARCIALMENTE','BLOQUEO DE TERCEROS','BLOQUEO INTERNO','NO CUMPLIDO'];
+  const statusKeys = ['REALIZADO','EN PROGRESO','PENDIENTE DE EJECUTAR','CUMPLIDO PARCIALMENTE','BLOQUEO DE TERCEROS','BLOQUEO INTERNO','NO CUMPLIDO','RECHAZADO'];
   makeChart('chart-pe-owner', 'bar',
     owners,
     statusKeys.map((s, i) => ({
