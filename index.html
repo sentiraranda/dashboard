@@ -152,6 +152,8 @@ const COLS = {
   area:    ['Área',        r => `<td class="px-4 py-2 text-xs text-stone-600">${esc(r.area)}</td>`],
   status:  ['Estado',      r => `<td class="px-4 py-2"><span class="pill b-${bucketOf(r)}">${esc(r.status)}</span></td>`],
   amount:  ['Importe (€)', r => `<td class="px-4 py-2 text-right whitespace-nowrap">${fmt(r.amount)}</td>`],
+  proof:   ['Prueba',      r => `<td class="px-4 py-2 text-xs">${(r.links || []).map(l =>
+    `<a class="block text-marca-marron underline" target="_blank" rel="noopener noreferrer" href="${esc(l.URL)}" title="${esc(l.Titular)}" aria-label="${esc(l.Medio)}: ${esc(l.Titular)}">${esc(l.Medio)}</a>`).join('') || '—'}</td>`],
 };
 const TABLES = {};  /* id → { cols, rows, sort: {col, dir} } */
 
@@ -363,7 +365,7 @@ const PANELS = {
     title: 'Programa electoral',
     html: `<div class="flex flex-wrap gap-3 items-end">${FILTERS('pe')}</div>
       <div class="grid lg:grid-cols-2 gap-6 items-start">${chartCard('pe-chart-owner', 'Compromisos por concejal')}${chartCard('pe-chart-status', 'Compromisos por estado')}</div>
-      ${tableCard('pe-table', 'Listado de compromisos', ['key', 'summary', 'owner', 'status'])}`,
+      ${tableCard('pe-table', 'Listado de compromisos', ['key', 'summary', 'owner', 'status', 'proof'])}`,
     render() {
       const rows = filtered('pe', DATA.pe);
       bucketChart('pe-chart-owner', rows, r => r.owner);
@@ -397,7 +399,7 @@ const PANELS = {
       <div id="sc-content" class="hidden space-y-6"><div id="sc-kpi" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         <div class="grid lg:grid-cols-2 gap-6 items-start">${chartCard('sc-chart-pe', 'Compromisos electorales')}${YEARS.map(y => chartCard(`sc-chart-${y}`, `Inversiones ${y}`)).join('')}</div>
         ${tableCard('sc-inv', 'Inversiones 2024, 2025 y 2026', ['year', 'key', 'summary', 'area', 'status', 'amount'])}
-        ${tableCard('sc-pe', 'Compromisos electorales', ['key', 'summary', 'status'])}</div>`,
+        ${tableCard('sc-pe', 'Compromisos electorales', ['key', 'summary', 'status', 'proof'])}</div>`,
     render() {
       const person = $('sc-person').value;
       $('sc-content').classList.toggle('hidden', !person);
@@ -506,8 +508,10 @@ function wire() {
 /* ═══ INIT ═══ */
 async function init() {
   try {
-    const [pe, ...years] = await Promise.all(['programa-electoral.csv', ...YEARS.map(y => `presupuesto-${y}.csv`)].map(loadCSV));
-    DATA.pe = pe.map(r => norm(r, null));
+    const [pe, proofs, ...years] = await Promise.all(['programa-electoral.csv', 'programa-pruebas.csv', ...YEARS.map(y => `presupuesto-${y}.csv`)].map(loadCSV));
+    /* proof = number of links, so the column sorts; none counts as «no value» and goes last */
+    const linksOf = groupBy(proofs, l => l.Clave);
+    DATA.pe = pe.map(r => norm(r, null)).map(r => ({ ...r, links: linksOf[r.key], proof: linksOf[r.key]?.length }));
     YEARS.forEach((y, i) => { DATA[y] = years[i].map(r => norm(r, y)); });
 
     /* One program per 4-digit code, named as in the newest year (2024 says «…AGUAS», 2025 «…AGUA») */

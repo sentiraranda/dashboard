@@ -58,6 +58,10 @@ Los datos salen de [Jira](https://aytoarandadeduero.atlassian.net):
 
 La fecha «Datos actualizados» de la cabecera es la del último commit que tocó `datos/`.
 
+### Pruebas de los compromisos
+
+`datos/programa-pruebas.csv` contiene los enlaces de la columna «Prueba»: una fila por enlace, con `Clave`, `Medio`, `Titular` y `URL`. Se edita a mano. Los enlaces web de los tiques de Jira no se copian automáticamente, porque algunos no demuestran que el compromiso esté hecho. Lee la noticia antes de añadirla.
+
 ### Columnas que usa el panel
 
 - **Todos:** `Clave de incidencia`, `Resumen`, `Persona asignada`, `Estado`.
