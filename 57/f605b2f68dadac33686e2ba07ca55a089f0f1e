@@ -1,0 +1,52 @@
+dashboard/index.html
+  s_4eb696e276f051::t_b4fb22211ce93b 6-10,15-39,42-50,55,57-58,60,63-72,75-81,83-85,87-91,93,95-106,108-109,111-112,114-117,119-121,123-126,129-132,134-167,170-186,189-193,198,201,203-207,209,211-215,217-225,230-232,236-246,248-272,275-280,282-285,287-288,291,306-307,309-312,314-318,322-326,329-330,332-346,349-357,359,361-389,392-407,410-434,436-444,446-455,457-458,461-462,464-503,506,509-511,514-527,530-537,539-540,543
+  s_4eb696e276f051::t_5ea7a7bd410a9a 11,122,127-128,247,347,408-409,435
+  s_4eb696e276f051::t_8647387311cb01 59,233-235
+  s_4eb696e276f051::t_96fbe0fae0dd3b 133,348
+dashboard/tailwind.input.css
+  s_4eb696e276f051::t_b4fb22211ce93b 6-7,9,11-14
+  s_4eb696e276f051::t_8647387311cb01 8,10
+dashboard/tailwind.config.js
+  s_4eb696e276f051::t_b4fb22211ce93b 4-10
+  s_4eb696e276f051::t_5ea7a7bd410a9a 2-3
+dashboard/tailwind.css
+  s_4eb696e276f051::t_8647387311cb01 1
+dashboard/fonts/OFL.txt
+  s_4eb696e276f051::t_facb6c8523bc0d 1-93
+dashboard/img/titulo-area.svg
+  s_4eb696e276f051::t_771cc566a6ad5c 1
+dashboard/img/titulo-cabecera.svg
+  s_4eb696e276f051::t_4b4df5fbf60ece 1
+dashboard/img/titulo-comparativa.svg
+  s_4eb696e276f051::t_e7a27c4b99f8ad 1
+dashboard/img/titulo-concejal.svg
+  s_4eb696e276f051::t_06c0b0646c4e0a 1
+dashboard/img/titulo-esnecesario.svg
+  s_4eb696e276f051::t_a134f6bc11cbc8 1
+dashboard/img/titulo-presupuesto24.svg
+  s_4eb696e276f051::t_f3b75ff3290c2e 1
+dashboard/img/titulo-presupuesto25.svg
+  s_4eb696e276f051::t_7baa88feef431e 1
+dashboard/img/titulo-presupuesto26.svg
+  s_4eb696e276f051::t_f3df07bf102132 1
+dashboard/img/titulo-programa.svg
+  s_4eb696e276f051::t_4b88db9a97f0a3 1
+dashboard/titulos.py
+  s_4eb696e276f051::t_66b0b68fc3d49e 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57f605b2f68dadac33686e2ba07ca55a089f0f1e",
+  "prompts": {},
+  "sessions": {
+    "s_4eb696e276f051": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0fe3eb10-769f-4114-8d21-9be721e6dd03",
+        "model": "unknown"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
