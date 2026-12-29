@@ -758,7 +758,7 @@ function yearShareChart(id, byYear, groups) {
 /* Last commit touching datos/ on GitHub; falls back to the CSV's Last-Modified (local server). */
 async function dataDate() {
   try {
-    const r = await fetch('https://api.github.com/repos/willyaranda/sa-dashboard/commits?path=datos&per_page=1');
+    const r = await fetch('https://api.github.com/repos/sentiraranda/dashboard/commits?path=datos&per_page=1');
     if (r.ok) { const [c] = await r.json(); if (c) return new Date(c.commit.committer.date); }
   } catch {}
   try {
