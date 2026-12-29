@@ -1,0 +1,25 @@
+README.md
+  s_b2e2c104a52c7e::t_e8c7f13a64f5f4 1-102
+dashboard/index.html
+  s_b2e2c104a52c7e::t_71b7dbd686037b 4,6-8,10
+index.html
+  s_b2e2c104a52c7e::t_6818d6d026abba 1-546
+tailwind.config.js
+  s_b2e2c104a52c7e::t_99a9b9a074484e 1,5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fcd842fc3911269114cca790013f5c9f94782d99",
+  "prompts": {},
+  "sessions": {
+    "s_b2e2c104a52c7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6b4ccca-92c1-410d-998b-c35ea50a5faf",
+        "model": "unknown"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
