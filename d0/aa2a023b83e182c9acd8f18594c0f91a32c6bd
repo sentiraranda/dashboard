@@ -1,0 +1,19 @@
+.gitignore
+  s_b2e2c104a52c7e::t_76e17871ece8fc 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0aa2a023b83e182c9acd8f18594c0f91a32c6bd",
+  "prompts": {},
+  "sessions": {
+    "s_b2e2c104a52c7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6b4ccca-92c1-410d-998b-c35ea50a5faf",
+        "model": "unknown"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
