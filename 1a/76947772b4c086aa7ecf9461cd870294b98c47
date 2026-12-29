@@ -1,0 +1,19 @@
+.gitignore
+  s_1131887b047077::t_27a08910d82816 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a76947772b4c086aa7ecf9461cd870294b98c47",
+  "prompts": {},
+  "sessions": {
+    "s_1131887b047077": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "404de916-0c62-4fcf-82e1-8f61141af6e0",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "Guillermo López <willyaranda@gmail.com>"
+    }
+  }
+}
