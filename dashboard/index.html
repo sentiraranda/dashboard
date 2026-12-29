@@ -3,758 +3,292 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard · Agrupación 2027</title>
-  <link rel="stylesheet" href="tailwind.css" />
+  <title>Seguimiento de gestión municipal · Sentir Aranda</title>
+  <meta name="description" content="Avance del programa electoral y de los presupuestos 2024, 2025 y 2026." />
+  <meta name="theme-color" content="#ffcc4d" />
+  <link rel="icon" type="image/png" href="img/favicon.png" />
+  <link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="tailwind.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
-    [x-cloak] { display: none; }
-    /* status colours */
-    .s-realizado       { background:#d1fae5; color:#065f46; }
-    .s-en-progreso     { background:#dbeafe; color:#1e40af; }
-    .s-pendiente       { background:#f3f4f6; color:#374151; }
-    .s-parcialmente    { background:#fef9c3; color:#854d0e; }
-    .s-bloqueo-ext     { background:#fee2e2; color:#991b1b; }
-    .s-bloqueo-int     { background:#fce7f3; color:#9d174d; }
-    .s-no-cumplido     { background:#fef2f2; color:#7f1d1d; }
-    .s-finalizado      { background:#d1fae5; color:#065f46; }
-    .s-en-ejecucion    { background:#dbeafe; color:#1e40af; }
-    .s-terminado       { background:#d1fae5; color:#065f46; }
-    /* new presupuesto statuses */
-    .s-rechazado       { background:#fee2e2; color:#991b1b; }
-    .s-adjudicacion    { background:#e0f2fe; color:#075985; }
-    .s-licitacion      { background:#fef9c3; color:#854d0e; }
-    .s-concejalía      { background:#fefce8; color:#713f12; }
-    .s-contrato-menor  { background:#dbeafe; color:#1e40af; }
-    .s-pres2026        { background:#111827; color:#ffffff; }
-    .s-pres2025        { background:#111827; color:#ffffff; }
-    .s-evaluacion      { background:#ede9fe; color:#5b21b6; }
-    canvas             { max-height: 320px; }
-    .table-row:hover   { background: #f0f9ff; }
-    /* sortable headers */
-    th[data-col]       { cursor: pointer; user-select: none; white-space: nowrap; }
-    th[data-col]:hover { background: #e2e8f0; }
-    th[data-col]::after         { content: ' ⇅'; opacity: .35; font-size: .7em; }
-    th[data-col].sort-asc::after  { content: ' ▲'; opacity: 1; }
-    th[data-col].sort-desc::after { content: ' ▼'; opacity: 1; }
+    /* Titles in Intro Black Alt are SVG outlines made by titulos.py: the font's licence does not allow publishing it */
+    @font-face { font-family: Montserrat; src: url(fonts/montserrat.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+    .marca-fondo { background: linear-gradient(100deg, #ffe774, #ffb13a); }
+    table, .stat-value { font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 3px solid #8a4b00; outline-offset: 2px; }
+
+    /* one pill per progress bucket; the text carries the exact Jira status */
+    .b-hecho      { background: #dcf3e4; color: #14532d; }
+    .b-marcha     { background: #ffe9c2; color: #6b3a00; }
+    .b-sin        { background: #efedea; color: #44403c; }
+    .b-aplazado   { background: #3a3a38; color: #ffffff; }
+    .b-descartado { background: #fbe0e4; color: #8f0a20; }
+
+    [role=tablist] { overflow-x: auto; scrollbar-width: none; }
+    [role=tab][aria-selected=true] { color: #1d1d1b; }
+    [role=tab][aria-selected=true]::after { content: ""; position: absolute; inset: auto .75rem 0; border-block-end: 4px solid #f39200; }
+    [role=tab]:focus-visible { outline-offset: -3px; }
+
+    .table-scroll { overflow: auto; max-height: 75vh; }
+    .table-scroll thead th { position: sticky; top: 0; background: #fafaf9; }
+    .table-scroll tbody tr:hover { background: #fff6e0; }
+    th button { font: inherit; text-transform: inherit; white-space: nowrap; }
+    th button::after { content: " ⇅"; opacity: .4; }
+    th[aria-sort=ascending] button::after  { content: " ▲"; opacity: 1; }
+    th[aria-sort=descending] button::after { content: " ▼"; opacity: 1; }
   </style>
 </head>
-<body class="bg-gray-50 text-gray-800 min-h-screen">
+<body class="bg-stone-50 text-marca-tinta font-sans min-h-screen">
 
-<!-- ── Header ─────────────────────────────────────────────────────────── -->
-<header class="bg-blue-800 text-white px-6 py-4 shadow-lg">
-  <div class="max-w-7xl mx-auto flex items-center gap-4">
-    <div>
-      <h1 class="text-xl font-bold leading-tight">Agrupación 2027 · Seguimiento de gestión municipal</h1>
-      <p class="text-blue-200 text-sm">Programa electoral · Presupuesto 2024-2025-2026</p>
-    </div>
-    <div class="ml-auto text-right">
-      <div id="hdr-last-update" class="text-xs text-blue-300"></div>
+<header class="marca-fondo">
+  <div class="max-w-7xl mx-auto px-4 py-5 flex items-center gap-4 sm:gap-6">
+    <a href="https://www.sentiraranda.es/" class="flex-none rounded-full"><img src="img/logo.webp" width="96" height="96" alt="Sentir Aranda" class="w-16 h-16 sm:w-24 sm:h-24" /></a>
+    <div class="min-w-0">
+      <h1><img src="img/titulo-cabecera.svg" alt="Seguimiento de gestión municipal" class="w-full max-w-2xl" /></h1>
+      <p class="mt-1 text-sm font-semibold">Agrupación 2027 · Programa electoral y presupuestos 2024-2026</p>
+      <p id="hdr-last-update" class="text-xs font-medium min-h-4"></p>
     </div>
   </div>
 </header>
 
-<!-- ── Loading overlay ────────────────────────────────────────────────── -->
-<div id="loading" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-50 gap-4">
-  <svg class="animate-spin h-10 w-10 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-  </svg>
-  <p class="text-gray-500">Cargando datos…</p>
-</div>
+<p id="loading" role="status" class="max-w-7xl mx-auto px-4 py-16 text-center text-stone-600">Cargando datos…</p>
 
-<!-- ── Main ───────────────────────────────────────────────────────────── -->
-<main id="app" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
-
-  <!-- KPI row -->
-  <section id="kpi-row" class="grid grid-cols-2 md:grid-cols-4 gap-4"></section>
-
-  <!-- Tabs -->
-  <nav class="bg-gray-100 rounded-2xl p-1 flex gap-1 flex-wrap text-sm">
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition active" data-tab="programa">Programa electoral</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto24">Presupuesto 2024</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto25">Presupuesto 2025</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="presupuesto26">Presupuesto 2026</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="comparativa">Comparativa por años</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="concejal">Ficha concejal</button>
-    <button class="tab-btn flex-1 min-w-max rounded-xl px-4 py-2 transition" data-tab="area">Detalle por área</button>
-  </nav>
-
-  <!-- ── Tab: Programa electoral ─────────────────────────────────────── -->
-  <section id="tab-programa" class="tab-panel space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
-        <select id="pe-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
-        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
-          <button class="group-btn active px-3 py-2 bg-white" data-group="status" data-tab="pe">Estado</button>
-          <button class="group-btn px-3 py-2 bg-gray-50" data-group="owner" data-tab="pe">Concejal</button>
-        </div>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Distribución por estado</h3>
-        <canvas id="chart-pe-status"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Compromisos por concejal</h3>
-        <canvas id="chart-pe-owner"></canvas>
-      </div>
-    </div>
-    <!-- Table -->
-    <div class="bg-white rounded-2xl shadow overflow-hidden">
-      <div class="px-5 py-4 border-b flex items-center justify-between">
-        <h3 class="font-semibold text-gray-700">Listado de compromisos</h3>
-        <input id="pe-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3 text-left" data-col="key"     data-tbody="pe-table-body">Clave</th>
-              <th class="px-4 py-3 text-left" data-col="summary" data-tbody="pe-table-body">Resumen</th>
-              <th class="px-4 py-3 text-left" data-col="owner"   data-tbody="pe-table-body">Concejal</th>
-              <th class="px-4 py-3 text-left" data-col="status"  data-tbody="pe-table-body">Estado</th>
-            </tr>
-          </thead>
-          <tbody id="pe-table-body"></tbody>
-        </table>
-      </div>
-      <div id="pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-    </div>
+<main id="app" class="hidden max-w-7xl mx-auto px-4 py-6">
+  <section aria-label="Resumen">
+    <div id="kpi-row" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+    <ul id="kpi-legend" class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-stone-600"></ul>
   </section>
 
-  <!-- ── Tab: Presupuesto 2024 ───────────────────────────────────────── -->
-  <section id="tab-presupuesto24" class="tab-panel hidden space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
-        <select id="p24-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Área</label>
-        <select id="p24-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todas</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
-        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
-          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p24">Concejal</button>
-          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p24">Área</button>
-        </div>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Total expedientes</p>
-        <p id="p24-total-count" class="text-2xl font-bold text-blue-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Estado</p>
-        <p class="text-2xl font-bold text-green-700">Todos terminados</p>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por grupo</h3>
-        <canvas id="chart-p24-group"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área</h3>
-        <canvas id="chart-p24-area"></canvas>
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl shadow overflow-hidden">
-      <div class="px-5 py-4 border-b flex items-center justify-between">
-        <h3 class="font-semibold text-gray-700">Expedientes 2024</h3>
-        <input id="p24-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3 text-left" data-col="key"     data-tbody="p24-table-body">Clave</th>
-              <th class="px-4 py-3 text-left" data-col="summary" data-tbody="p24-table-body">Resumen</th>
-              <th class="px-4 py-3 text-left" data-col="owner"   data-tbody="p24-table-body">Concejal</th>
-              <th class="px-4 py-3 text-left" data-col="area"    data-tbody="p24-table-body">Área</th>
-              <th class="px-4 py-3 text-left" data-col="status"  data-tbody="p24-table-body">Estado</th>
-            </tr>
-          </thead>
-          <tbody id="p24-table-body"></tbody>
-        </table>
-      </div>
-      <div id="p24-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-    </div>
-  </section>
-
-  <!-- ── Tab: Presupuesto 2025 ───────────────────────────────────────── -->
-  <section id="tab-presupuesto25" class="tab-panel hidden space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
-        <select id="p25-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Área</label>
-        <select id="p25-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todas</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
-        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
-          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p25">Concejal</button>
-          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p25">Área</button>
-        </div>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Total presupuestado</p>
-        <p id="p25-total" class="text-2xl font-bold text-blue-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Finalizado</p>
-        <p id="p25-done" class="text-2xl font-bold text-green-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">En ejecución / compra</p>
-        <p id="p25-exec" class="text-2xl font-bold text-blue-500"></p>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Importe por grupo (€)</h3>
-        <canvas id="chart-p25-group"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Estado (nº expedientes)</h3>
-        <canvas id="chart-p25-status"></canvas>
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl shadow overflow-hidden">
-      <div class="px-5 py-4 border-b flex items-center justify-between">
-        <h3 class="font-semibold text-gray-700">Expedientes 2025</h3>
-        <input id="p25-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
-      </div>
-      <div class="overflow-x-auto">
-           <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="p25-table-body">Clave</th>
-                <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="p25-table-body">Resumen</th>
-                <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="p25-table-body">Concejal</th>
-                <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="p25-table-body">Área</th>
-                <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="p25-table-body">Estado</th>
-                <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="p25-table-body">Importe (€)</th>
-              </tr>
-          </thead>
-          <tbody id="p25-table-body"></tbody>
-        </table>
-      </div>
-      <div id="p25-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-    </div>
-  </section>
-
-  <!-- ── Tab: Presupuesto 2026 ───────────────────────────────────────── -->
-  <section id="tab-presupuesto26" class="tab-panel hidden space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
-        <select id="p26-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Área</label>
-        <select id="p26-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todas</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Agrupar por</label>
-        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
-          <button class="group-btn active px-3 py-2 bg-white" data-group="owner" data-tab="p26">Concejal</button>
-          <button class="group-btn px-3 py-2 bg-gray-50" data-group="area" data-tab="p26">Área</button>
-        </div>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Total presupuestado</p>
-        <p id="p26-total" class="text-2xl font-bold text-blue-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Finalizado</p>
-        <p id="p26-done" class="text-2xl font-bold text-green-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">En ejecución / compra</p>
-        <p id="p26-exec" class="text-2xl font-bold text-blue-500"></p>
-      </div>
-    </div>
-    <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Importe por grupo (€)</h3>
-        <canvas id="chart-p26-group"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Estado (nº expedientes)</h3>
-        <canvas id="chart-p26-status"></canvas>
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl shadow overflow-hidden">
-      <div class="px-5 py-4 border-b flex items-center justify-between">
-        <h3 class="font-semibold text-gray-700">Expedientes 2026</h3>
-        <input id="p26-search" type="search" placeholder="Buscar…" class="border rounded-lg px-3 py-1.5 text-sm w-56" />
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="p26-table-body">Clave</th>
-              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="p26-table-body">Resumen</th>
-              <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="p26-table-body">Concejal</th>
-              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="p26-table-body">Área</th>
-              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="p26-table-body">Estado</th>
-              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="p26-table-body">Importe (€)</th>
-            </tr>
-          </thead>
-          <tbody id="p26-table-body"></tbody>
-        </table>
-      </div>
-      <div id="p26-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-    </div>
-  </section>
-
-  <!-- ── Tab: Comparativa ───────────────────────────────────────────── -->  <section id="tab-comparativa" class="tab-panel hidden space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Concejal</label>
-        <select id="cmp-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-          <option value="">Todos</option>
-        </select>
-      </div>
-    </div>
-    <p class="text-xs text-gray-500">Vista de todo el ayuntamiento. Para un programa concreto, usa «Detalle por área».</p>
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Expedientes 2024</p>
-        <p id="cmp-count24" class="text-2xl font-bold text-gray-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Expedientes 2025</p>
-        <p id="cmp-count25" class="text-2xl font-bold text-gray-700"></p>
-      </div>
-      <div class="stat-card">
-        <p class="text-xs text-gray-500">Expedientes 2026</p>
-        <p id="cmp-count26" class="text-2xl font-bold text-gray-700"></p>
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl shadow p-5">
-      <h3 class="font-semibold mb-3 text-gray-700">Avance de los expedientes por año (%)</h3>
-      <p class="text-xs text-gray-500 mb-4">Los estados de Jira de cada año agrupados en cinco, para poder compararlos.</p>
-      <canvas id="chart-cmp-status" height="90"></canvas>
-      <p id="chart-cmp-status-note" class="text-xs text-amber-700 mt-2"></p>
-    </div>
-    <div class="bg-white rounded-2xl shadow p-5">
-      <h3 class="font-semibold mb-3 text-gray-700">Expedientes por concejal y año</h3>
-      <canvas id="chart-cmp-person" height="90"></canvas>
-    </div>
-    <div class="bg-white rounded-2xl shadow p-5">
-      <h3 class="font-semibold mb-3 text-gray-700">Expedientes por área y año</h3>
-      <div id="chart-cmp-area-wrap" style="position: relative"><canvas id="chart-cmp-area" style="max-height: none"></canvas></div>
-    </div>
-  </section>
-
-  <!-- ── Tab: Ficha concejal ────────────────────────────────────────── -->
-  <section id="tab-concejal" class="tab-panel hidden space-y-6">
-    <div>
-      <label class="text-xs text-gray-500 block mb-1">Selecciona concejal</label>
-      <select id="sc-filter-person" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm">
-        <option value="">— elige —</option>
-      </select>
-    </div>
-    <div id="sc-content" class="hidden space-y-6">
-      <div id="sc-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
-      <div class="grid md:grid-cols-4 gap-6">
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-semibold mb-3 text-gray-700">Compromisos electorales</h3>
-          <canvas id="chart-sc-pe"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2024 por estado</h3>
-          <canvas id="chart-sc-p24"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2025 por estado</h3>
-          <canvas id="chart-sc-p25"></canvas>
-        </div>
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-semibold mb-3 text-gray-700">Inversiones 2026 por estado</h3>
-          <canvas id="chart-sc-p26"></canvas>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl shadow overflow-hidden">
-        <div class="px-5 py-4 border-b">
-          <h3 class="font-semibold text-gray-700">Inversiones del concejal (2024 + 2025 + 2026)</h3>
-        </div>
-        <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-            <tr>
-              <th class="px-4 py-3 text-left"  data-col="year"    data-tbody="sc-inv-table">Año</th>
-              <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="sc-inv-table">Clave</th>
-              <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="sc-inv-table">Resumen</th>
-              <th class="px-4 py-3 text-left"  data-col="area"    data-tbody="sc-inv-table">Área</th>
-              <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="sc-inv-table">Estado</th>
-              <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="sc-inv-table">Importe (€)</th>
-            </tr>
-            </thead>
-            <tbody id="sc-inv-table"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl shadow overflow-hidden">
-        <div class="px-5 py-4 border-b">
-          <h3 class="font-semibold text-gray-700">Compromisos electorales del concejal</h3>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3 text-left" data-col="key"     data-tbody="sc-pe-table">Clave</th>
-                <th class="px-4 py-3 text-left" data-col="summary" data-tbody="sc-pe-table">Resumen</th>
-                <th class="px-4 py-3 text-left" data-col="status"  data-tbody="sc-pe-table">Estado</th>
-              </tr>
-            </thead>
-            <tbody id="sc-pe-table"></tbody>
-          </table>
-        </div>
-        <div id="sc-pe-table-footer" class="px-5 py-3 border-t text-xs text-gray-400"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Tab: Detalle por área ──────────────────────────────────────── -->
-  <section id="tab-area" class="tab-panel hidden space-y-6">
-    <div class="flex flex-wrap gap-3 items-end">
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Área presupuestaria</label>
-        <select id="da-filter-area" class="border rounded-lg px-3 py-2 text-sm bg-white shadow-sm min-w-64">
-          <option value="">— elige —</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-gray-500 block mb-1">Año</label>
-        <div class="flex rounded-lg overflow-hidden border shadow-sm text-sm">
-          <button class="year-btn active px-3 py-2 bg-white" data-year="all">Todos</button>
-          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2024">2024</button>
-          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2025">2025</button>
-          <button class="year-btn px-3 py-2 bg-gray-50" data-year="2026">2026</button>
-        </div>
-      </div>
-    </div>
-    <div id="da-content" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 id="da-years-title" class="font-semibold text-gray-700"></h3>
-        <p class="text-xs text-gray-500 mb-4">Porcentaje de expedientes de cada año, agrupados por avance. «En marcha» incluye ejecución, contratación, licitación, evaluación y concejalía propia.</p>
-        <div id="da-years-kpi" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4"></div>
-        <canvas id="chart-da-years" height="70"></canvas>
-        <p id="chart-da-years-note" class="text-xs text-amber-700 mt-2"></p>
-      </div>
-      <div id="da-kpi-row" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-semibold mb-3 text-gray-700">Expedientes del área</h3>
-        <canvas id="chart-da-status"></canvas>
-      </div>
-      <div class="bg-white rounded-2xl shadow overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3 text-left"  data-col="year"    data-tbody="da-table-body">Año</th>
-                <th class="px-4 py-3 text-left"  data-col="key"     data-tbody="da-table-body">Clave</th>
-                <th class="px-4 py-3 text-left"  data-col="summary" data-tbody="da-table-body">Resumen</th>
-                <th class="px-4 py-3 text-left"  data-col="owner"   data-tbody="da-table-body">Concejal</th>
-                <th class="px-4 py-3 text-left"  data-col="status"  data-tbody="da-table-body">Estado</th>
-                <th class="px-4 py-3 text-right" data-col="amount"  data-tbody="da-table-body">Importe (€)</th>
-              </tr>
-            </thead>
-            <tbody id="da-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
+  <div role="tablist" aria-label="Secciones" class="mt-6 flex border-b border-stone-300">
+    <button type="button" role="tab" id="t-programa"      class="tab-btn" data-tab="programa">Programa electoral</button>
+    <button type="button" role="tab" id="t-presupuesto24" class="tab-btn" data-tab="presupuesto24">Presupuesto 2024</button>
+    <button type="button" role="tab" id="t-presupuesto25" class="tab-btn" data-tab="presupuesto25">Presupuesto 2025</button>
+    <button type="button" role="tab" id="t-presupuesto26" class="tab-btn" data-tab="presupuesto26">Presupuesto 2026</button>
+    <button type="button" role="tab" id="t-comparativa"   class="tab-btn" data-tab="comparativa">Comparativa por años</button>
+    <button type="button" role="tab" id="t-concejal"      class="tab-btn" data-tab="concejal">Ficha concejal</button>
+    <button type="button" role="tab" id="t-area"          class="tab-btn" data-tab="area">Detalle por área</button>
+  </div>
+  <div id="panels"></div>
 </main>
 
+<footer class="marca-fondo mt-12">
+  <div class="max-w-7xl mx-auto px-4 py-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium">
+    <img src="img/logo.webp" width="56" height="56" alt="" />
+    <p>Datos del seguimiento interno en Jira.<br /><a href="https://www.sentiraranda.es/" class="underline">www.sentiraranda.es</a></p>
+    <img src="img/titulo-esnecesario.svg" alt="#ESNECESARIO" class="h-6 sm:ml-auto" />
+  </div>
+</footer>
+
 <script>
-/* ═══════════════════════════════════════════════════════════════════════
-   CONSTANTS & COLOUR PALETTES
-═══════════════════════════════════════════════════════════════════════ */
-/* One entry per Jira status: [chart colour, pill CSS class, progress bucket]. Add new statuses here only. */
-const STATUS = {
-  'REALIZADO':              ['#10b981', 's-realizado', 'hecho'],
-  'EN PROGRESO':            ['#3b82f6', 's-en-progreso', 'marcha'],
-  'PENDIENTE DE EJECUTAR':  ['#9ca3af', 's-pendiente', 'sin'],
-  'CUMPLIDO PARCIALMENTE':  ['#f59e0b', 's-parcialmente', 'marcha'],
-  'BLOQUEO DE TERCEROS':    ['#ef4444', 's-bloqueo-ext', 'sin'],
-  'BLOQUEO INTERNO':        ['#ec4899', 's-bloqueo-int', 'sin'],
-  'NO CUMPLIDO':            ['#7f1d1d', 's-no-cumplido', 'descartado'],
-  'FINALIZADO':             ['#10b981', 's-finalizado', 'hecho'],
-  'EN EJECUCIÓN / COMPRA':  ['#3b82f6', 's-en-ejecucion', 'marcha'],
-  'Terminado':              ['#10b981', 's-terminado', 'hecho'],
-  'RECHAZADO':              ['#ef4444', 's-rechazado', 'descartado'],
-  'ADJUDICACIÓN':           ['#7dd3fc', 's-adjudicacion', 'marcha'],
-  'LICITACIÓN':             ['#fcd34d', 's-licitacion', 'marcha'],
-  'EN CONCEJALÍA PROPIA':   ['#fef08a', 's-concejalía', 'marcha'],
-  'CONTRATO MENOR':         ['#3b82f6', 's-contrato-menor', 'marcha'],
-  'PRES2026':               ['#111827', 's-pres2026', 'aplazado'],
-  'PRES2025':               ['#111827', 's-pres2025', 'aplazado'],
-  'P2027':                  ['#111827', 's-pres2026', 'aplazado'],
-  'PENDIENTE':              ['#9ca3af', 's-pendiente', 'sin'],
-  'RECHAZADO o CAMBIO INV.':['#ef4444', 's-rechazado', 'descartado'],
-  'EN CONTRATACIÓN':        ['#fcd34d', 's-licitacion', 'marcha'],
-  'EVALUACIÓN':             ['#c4b5fd', 's-evaluacion', 'marcha'],
-  'Pospuesto / redefinido': ['#f59e0b', 's-parcialmente', 'aplazado'],
-};
-const STATUS_COLOURS = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[0]]));
-const STATUS_CSS     = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v[1]]));
-
-/* Progress buckets so years with different Jira statuses can be compared */
+/* ═══ CONSTANTS ═══ */
+/* Progress buckets, so years with different Jira statuses can be compared: [key, label, chart colour] */
 const BUCKETS = [
-  ['hecho',      'Hecho',             '#10b981'],
-  ['marcha',     'En marcha',         '#3b82f6'],
-  ['sin',        'Sin empezar',       '#9ca3af'],
-  ['aplazado',   'Aplazado a otro año','#111827'],
-  ['descartado', 'Descartado',        '#ef4444'],
+  ['hecho',      'Hecho',               '#1f8a4c'],
+  ['marcha',     'En marcha',           '#f39200'],
+  ['sin',        'Sin empezar',         '#a8a39c'],
+  ['aplazado',   'Aplazado a otro año', '#3a3a38'],
+  ['descartado', 'Descartado',          '#ce0e2d'],
 ];
-const bucketOf = s => STATUS[s]?.[2] || 'sin';
+const BUCKET_COLOUR = Object.fromEntries(BUCKETS.map(([k, , c]) => [k, c]));
 
-const PERSON_COLOURS = [
-  '#6366f1','#3b82f6','#06b6d4','#10b981','#84cc16',
-  '#f59e0b','#f97316','#ef4444','#ec4899','#8b5cf6',
-];
+/* Jira status → progress bucket. Add new statuses here only. */
+const STATUS = {
+  'REALIZADO': 'hecho', 'FINALIZADO': 'hecho', 'Terminado': 'hecho',
+  'EN PROGRESO': 'marcha', 'CUMPLIDO PARCIALMENTE': 'marcha', 'EN EJECUCIÓN / COMPRA': 'marcha',
+  'ADJUDICACIÓN': 'marcha', 'LICITACIÓN': 'marcha', 'EVALUACIÓN': 'marcha', 'EN CONTRATACIÓN': 'marcha',
+  'CONTRATO MENOR': 'marcha', 'EN CONCEJALÍA PROPIA': 'marcha',
+  'PENDIENTE': 'sin', 'PENDIENTE DE EJECUTAR': 'sin', 'BLOQUEO DE TERCEROS': 'sin', 'BLOQUEO INTERNO': 'sin',
+  'PRES2025': 'aplazado', 'PRES2026': 'aplazado', 'P2027': 'aplazado', 'Pospuesto / redefinido': 'aplazado',
+  'RECHAZADO': 'descartado', 'RECHAZADO o CAMBIO INV.': 'descartado', 'NO CUMPLIDO': 'descartado',
+};
+const bucketOf = r => STATUS[r.status] || 'sin';
+const inBucket = (rows, ...keys) => rows.filter(r => keys.includes(bucketOf(r)));
 
+const YEARS = [2024, 2025, 2026];
+const YEAR_COLOURS = { 2024: '#e39a1c', 2025: '#b56a00', 2026: '#6b3a00' };
 const DATA_PATH = '../datos/';
+const DATA = { pe: [], 2024: [], 2025: [], 2026: [] };
+const inv = () => YEARS.flatMap(y => DATA[y]);
 
-/* ═══════════════════════════════════════════════════════════════════════
-   DATA STORE
-═══════════════════════════════════════════════════════════════════════ */
-let DATA = { pe: [], p24: [], p25: [], p26: [] };
-
-/* chart instances we may need to destroy/recreate */
-const CHARTS = {};
-
-/* ═══════════════════════════════════════════════════════════════════════
-   HELPERS
-═══════════════════════════════════════════════════════════════════════ */
+/* ═══ HELPERS ═══ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmtInt = n => new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(n);
 const fmt = n => n == null || isNaN(n) ? '—'
-  : new Intl.NumberFormat('es-ES', { style:'currency', currency:'EUR',
-      maximumFractionDigits:2, useGrouping:'always' }).format(n);
+  : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, useGrouping: 'always' }).format(n);
+const fmtShort = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const pct = (n, total) => `${total ? Math.round(n * 100 / total) : 0} %`;
+const plural = (n, word) => `${fmtInt(n)} ${word}${n === 1 ? '' : 's'}`;
+const sumAmount = rows => rows.reduce((t, r) => t + (r.amount || 0), 0);
+const uniqueSorted = (arr, fn) => [...new Set(arr.map(fn).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+const groupBy = (arr, fn) => arr.reduce((m, x) => { (m[fn(x)] ||= []).push(x); return m; }, {});
 
-const fmtInt = n => new Intl.NumberFormat('es-ES', { useGrouping:'always' }).format(n);
+const progress = rows => `${plural(inBucket(rows, 'hecho').length, 'hecho')} · ${fmtInt(inBucket(rows, 'marcha').length)} en marcha`;
 
-function statusPill(s) {
-  const cls = STATUS_CSS[s] || 's-pendiente';
-  return `<span class="pill ${cls}">${s}</span>`;
+/* ═══ HTML PIECES ═══ */
+const statCard = ([label, value, sub = '']) => `
+  <div class="stat-card"><p class="stat-label">${label}</p><p class="stat-value">${value}</p><p class="text-xs text-stone-600">${sub}</p></div>`;
+const select = (id, label, first) => `
+  <div class="min-w-0 max-w-full"><label for="${id}" class="stat-label block mb-1">${label}</label>
+    <select id="${id}" class="field"><option value="">${first}</option></select></div>`;
+const toggle = (id, label, options) => `
+  <div role="group" aria-label="${label}"><p class="stat-label mb-1">${label}</p>
+    <div id="${id}" class="inline-flex rounded-lg overflow-hidden border border-stone-300 text-sm">${options.map(([v, t], i) =>
+      `<button type="button" class="toggle-btn" data-value="${v}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>`;
+const toggleValue = id => $(id).querySelector('[aria-pressed=true]').dataset.value;
+const chartCard = (id, title, note = '') => `
+  <div class="card p-5 min-w-0"><h3 class="font-bold">${title}</h3>${note && `<p class="text-xs text-stone-600 mt-1">${note}</p>`}
+    <div class="relative mt-3"><canvas id="${id}" role="img" aria-label="${title}"></canvas></div>
+    <p id="${id}-note" class="text-xs text-marca-marron mt-2"></p></div>`;
+const heading = (tab, alt) => `<h2><img src="img/titulo-${tab}.svg" alt="${alt}" class="h-8 max-w-full" /></h2>`;
+
+/* ═══ TABLES ═══ */
+const COLS = {
+  year:    ['Año',         r => `<td class="px-4 py-2 font-semibold">${r.year}</td>`],
+  key:     ['Clave',       r => `<td class="px-4 py-2 whitespace-nowrap"><a class="font-semibold text-marca-marron underline" target="_blank" rel="noopener noreferrer" href="https://aytoarandadeduero.atlassian.net/browse/${encodeURIComponent(r.key)}">${esc(r.key)}</a></td>`],
+  summary: ['Resumen',     r => `<td class="px-4 py-2 min-w-64">${esc(r.summary)}</td>`],
+  owner:   ['Concejal',    r => `<td class="px-4 py-2">${esc(r.owner)}</td>`],
+  area:    ['Área',        r => `<td class="px-4 py-2 text-xs text-stone-600">${esc(r.area)}</td>`],
+  status:  ['Estado',      r => `<td class="px-4 py-2"><span class="pill b-${bucketOf(r)}">${esc(r.status)}</span></td>`],
+  amount:  ['Importe (€)', r => `<td class="px-4 py-2 text-right whitespace-nowrap">${fmt(r.amount)}</td>`],
+};
+const TABLES = {};  /* id → { cols, rows, sort: {col, dir} } */
+
+function tableCard(id, title, cols, search = true) {
+  TABLES[id] = { cols, rows: [], sort: null };
+  return `<div class="card overflow-hidden">
+    <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold">${title}</h3>
+      ${search ? `<input id="${id}-search" type="search" placeholder="Buscar…" aria-label="Buscar en ${title}" class="field w-56" />` : ''}</div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="${title}"><table class="w-full text-sm">
+      <thead class="text-xs text-stone-600"><tr>${cols.map(c =>
+        `<th scope="col" data-table="${id}" data-col="${c}" class="px-4 py-3 ${c === 'amount' ? 'text-right' : 'text-left'}"><button type="button">${COLS[c][0]}</button></th>`).join('')}</tr></thead>
+      <tbody id="${id}" class="divide-y divide-stone-200"></tbody></table></div>
+    <p id="${id}-footer" role="status" class="px-5 py-3 border-t border-stone-200 text-xs text-stone-600"></p></div>`;
 }
 
-function jiraLink(key) {
-  if (!key) return '';
-  const url = `https://aytoarandadeduero.atlassian.net/browse/${key}`;
-  return `<a href="${url}" target="_blank" rel="noopener noreferrer"
-     class="font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline">${key}</a>`;
+function fillTable(id, rows = TABLES[id].rows) {
+  const t = TABLES[id];
+  t.rows = rows;
+  const q = ($(id + '-search')?.value || '').trim().toLowerCase();
+  let shown = q ? rows.filter(r => ['key', 'summary', 'owner', 'area', 'status'].some(k => r[k]?.toLowerCase().includes(q))) : rows;
+  if (t.sort) {
+    const { col, dir } = t.sort;
+    /* records without amount always go last */
+    shown = [...shown].sort((a, b) => a[col] == null ? 1 : b[col] == null ? -1
+      : dir * (typeof a[col] === 'number' ? a[col] - b[col] : a[col].localeCompare(b[col], 'es', { numeric: true })));
+  }
+  $(id).innerHTML = shown.map(r => `<tr>${t.cols.map(c => COLS[c][1](r)).join('')}</tr>`).join('')
+    || `<tr><td colspan="${t.cols.length}" class="px-4 py-8 text-center text-stone-600">Ningún resultado con estos filtros.</td></tr>`;
+  document.querySelectorAll(`th[data-table="${id}"]`).forEach(th =>
+    th.dataset.col === t.sort?.col ? th.setAttribute('aria-sort', t.sort.dir > 0 ? 'ascending' : 'descending') : th.removeAttribute('aria-sort'));
+  $(id + '-footer').textContent = `Mostrando ${fmtInt(shown.length)} de ${fmtInt(rows.length)}`
+    + (t.cols.includes('amount') ? ` · Importe mostrado: ${fmt(sumAmount(shown))}` : '');
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   SORT ENGINE
-   Each table header has data-col (field name) and data-tbody (tbody id).
-   SORT_STATE[tbodyId] = { col, dir }  ('asc' | 'desc')
-═══════════════════════════════════════════════════════════════════════ */
-const SORT_STATE = {};
-
-function sortRows(rows, col, dir) {
-  const numeric = col === 'amount' || col === 'year';
-  return [...rows].sort((a, b) => {
-    let va = a[col] ?? '';
-    let vb = b[col] ?? '';
-    if (numeric) {
-      va = parseFloat(va); if (Number.isNaN(va)) va = -Infinity;
-      vb = parseFloat(vb); if (Number.isNaN(vb)) vb = -Infinity;
-    } else {
-      va = String(va).toLowerCase();
-      vb = String(vb).toLowerCase();
-    }
-    if (va < vb) return dir === 'asc' ? -1 : 1;
-    if (va > vb) return dir === 'asc' ?  1 : -1;
-    return 0;
-  });
-}
-
-function applySortIndicators(tbodyId) {
-  const state = SORT_STATE[tbodyId];
-  document.querySelectorAll(`th[data-tbody="${tbodyId}"]`).forEach(th => {
-    th.classList.remove('sort-asc', 'sort-desc');
-    if (state && th.dataset.col === state.col) {
-      th.classList.add(state.dir === 'asc' ? 'sort-asc' : 'sort-desc');
-    }
-  });
-}
-
-/* Call this after building a rows array, before rendering to DOM.
-   Returns the (possibly reordered) rows array. */
-function applySort(tbodyId, rows) {
-  const state = SORT_STATE[tbodyId];
-  if (!state) return rows;
-  return sortRows(rows, state.col, state.dir);
-}
-
-/* Wire sort clicks on all th[data-col] once, after DOM ready */
-function initSortHeaders() {
-  document.querySelectorAll('th[data-col]').forEach(th => {
-    th.addEventListener('click', () => {
-      const col     = th.dataset.col;
-      const tbodyId = th.dataset.tbody;
-      const cur     = SORT_STATE[tbodyId];
-      if (cur && cur.col === col) {
-        SORT_STATE[tbodyId] = { col, dir: cur.dir === 'asc' ? 'desc' : 'asc' };
-      } else {
-        SORT_STATE[tbodyId] = { col, dir: 'asc' };
-      }
-      applySortIndicators(tbodyId);
-      // Re-render the relevant table by firing the matching render function
-      const tabPanel = th.closest('.tab-panel');
-      if (tabPanel) {
-        const tabId = tabPanel.id.replace('tab-', '');
-        RENDER_FN[tabId]?.();
-      }
-    });
-  });
-}
-
-function groupBy(arr, keyFn) {  return arr.reduce((m, x) => {
-    const k = keyFn(x);
-    m[k] = (m[k] || []).concat(x);
-    return m;
-  }, {});
-}
-
-function sumAmount(rows) {
-  return rows.reduce((t, r) => t + (parseFloat(r.amount) || 0), 0);
-}
-
-function makeChart(id, type, labels, datasets, opts = {}) {
-  if (CHARTS[id]) CHARTS[id].destroy();
-  const ctx = document.getElementById(id);
-  if (!ctx) return;
-  CHARTS[id] = new Chart(ctx, {
-    type,
-    data: { labels, datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: true,
-      plugins: {
-        legend: { position: type === 'bar' ? 'top' : 'right' },
-        tooltip: {
-          callbacks: {
-            label(ctx) {
-              const v = ctx.parsed.y ?? ctx.parsed;
-              if (opts.money) return ` ${fmt(typeof v === 'object' ? v : ctx.raw)}`;
-              return ` ${ctx.dataset.label ?? ''}: ${fmtInt(typeof v === 'number' ? v : ctx.raw)}`;
-            }
-          }
-        }
-      },
-      scales: type === 'bar' ? {
-        x: { ticks: { maxRotation: 45, font: { size: 11 } } },
-        y: {
-          ticks: opts.money
-            ? { callback: v => fmt(v).replace('€','').trim() + ' €' }
-            : { callback: v => Number.isInteger(v) ? v : '' }
-        }
-      } : undefined,
-      ...opts.extra
-    }
-  });
-}
+/* ═══ CHARTS: every chart is a set of horizontal bars, so long names stay readable ═══ */
+const CHARTS = {};
+Chart.defaults.font.family = 'Montserrat, sans-serif';
+Chart.defaults.color = '#44403c';
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
 
 /* Dark or white text, whichever reads better on a #rrggbb fill */
 const textOn = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 > 160 ? '#111827' : '#ffffff';
+  return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1d1d1b' : '#ffffff';
 };
 
-/* Writes each segment's count (dataset.counts) inside the bar, for charts that set plugins.segmentCounts.show */
+/* Writes the figures: inside each segment (datasets with counts) or at the end of each bar */
 Chart.register({
-  id: 'segmentCounts',
-  afterDatasetsDraw(chart, _args, opts) {
-    if (!opts.show) return;
-    const { ctx } = chart;
+  id: 'barLabels',
+  afterDatasetsDraw(chart, _args, { format, stacked }) {
+    if (!format) return;
+    const { ctx, scales: { x } } = chart;
+    const visible = chart.data.datasets.map((ds, i) => [ds, i]).filter(([, i]) => chart.isDatasetVisible(i));
     ctx.save();
-    ctx.font = '600 11px sans-serif';
-    ctx.textAlign = 'center';
+    ctx.font = '600 11px Montserrat, sans-serif';
     ctx.textBaseline = 'middle';
-    chart.data.datasets.forEach((ds, i) => {
-      if (!chart.isDatasetVisible(i)) return;
-      chart.getDatasetMeta(i).data.forEach((bar, j) => {
-        const n = ds.counts?.[j];
-        if (!n || Math.abs(bar.x - bar.base) < ctx.measureText(fmtInt(n)).width + 8) return;
+    visible.forEach(([ds, i], pos) => chart.getDatasetMeta(i).data.forEach((bar, j) => {
+      if (ds.counts) {
+        const text = fmtInt(ds.counts[j]);
+        if (!ds.counts[j] || Math.abs(bar.x - bar.base) < ctx.measureText(text).width + 8) return;
+        ctx.textAlign = 'center';
         ctx.fillStyle = textOn(ds.backgroundColor);
-        ctx.fillText(fmtInt(n), (bar.x + bar.base) / 2, bar.y);
-      });
-    });
+        ctx.fillText(text, (bar.x + bar.base) / 2, bar.y);
+      } else if (!stacked || pos === visible.length - 1) {
+        const total = stacked ? visible.reduce((t, [d]) => t + d.data[j], 0) : ds.data[j];
+        if (!total) return;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1d1d1b';
+        ctx.fillText(format(total), x.getPixelForValue(total) + 6, bar.y);
+      }
+    }));
     ctx.restore();
   },
 });
 
-/* 100% stacked bar per year. 100 % of 5 records is not 100 % of 100, so the bars show each
-   year's total, the count in every segment, and a warning under the chart when a year is small. */
-function yearShareChart(id, byYear, groups) {
-  const years = Object.keys(byYear);
-  const tot = years.map(y => byYear[y].length);
-  makeChart(id, 'bar', years.map((y, i) => [y, `${fmtInt(tot[i])} exp.`]),
-    groups.map(([label, colour, test]) => {
-      const counts = years.map(y => byYear[y].filter(test).length);
-      return { label, counts, data: counts.map((c, i) => tot[i] ? c * 100 / tot[i] : 0),
-        backgroundColor: colour, borderColor: '#ffffff', borderWidth: 1 };
-    }),
-    { extra: {
-        indexAxis: 'y',
-        scales: { x: { stacked: true, max: 100, ticks: { callback: v => v + ' %' } }, y: { stacked: true } },
-        plugins: {
-          legend: { position: 'top' },
-          segmentCounts: { show: true },
-          tooltip: { callbacks: {
-            title: c => `${years[c[0].dataIndex]} · ${fmtInt(tot[c[0].dataIndex])} expedientes`,
-            label: c => ` ${c.dataset.label}: ${fmtInt(c.dataset.counts[c.dataIndex])} de ${fmtInt(tot[c.dataIndex])} (${Math.round(c.raw)} %)`,
-          } },
-        },
-      }
-    }
-  );
-  const small = years.filter((y, i) => tot[i] > 0 && tot[i] < 20);
-  document.getElementById(id + '-note').textContent = small.length
-    ? `Ojo, pocos expedientes: ${small.map(y => `en ${y} cada uno es un ${Math.round(100 / byYear[y].length)} % de su barra`).join('; ')}.`
-    : '';
+function hbar(id, labels, datasets, { stacked = false, format = fmtInt, share = false, tooltip = {} } = {}) {
+  CHARTS[id]?.destroy();
+  const canvas = $(id), legend = datasets.length > 1;
+  canvas.parentElement.hidden = !labels.length;
+  $(id + '-note').textContent = labels.length ? '' : 'Sin datos que mostrar.';
+  if (!labels.length) { delete CHARTS[id]; return; }
+  canvas.parentElement.style.height = `${(legend ? 80 : 30) + labels.length * (stacked || !legend ? (share ? 52 : 32) : 14 * datasets.length + 14)}px`;
+  CHARTS[id] = new Chart(canvas, {
+    type: 'bar',
+    data: { labels, datasets: datasets.map(d => ({ maxBarThickness: share ? 36 : 22, borderColor: '#fff', borderWidth: stacked ? 1 : 0, borderRadius: stacked ? 0 : 3, ...d })) },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { right: share ? 8 : format === fmtInt ? 36 : 72 } },
+      scales: {
+        x: { stacked, beginAtZero: true, max: share ? 100 : undefined, grid: { color: '#eeece9' }, border: { display: false },
+             ticks: { precision: 0, maxTicksLimit: 6, maxRotation: 0, callback: v => share ? `${v} %` : format(v) } },
+        y: { stacked, grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 }, callback(v) {
+          const text = this.getLabelForValue(v), max = this.chart.width < 520 ? 15 : 44;
+          return typeof text === 'string' && text.length > max ? text.slice(0, max - 1) + '…' : text;
+        } } },
+      },
+      plugins: {
+        legend: { display: legend, position: 'top', align: 'start', labels: { boxWidth: 12, boxHeight: 12 } },
+        barLabels: { format, stacked },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label ? c.dataset.label + ': ' : ''}${format === fmtInt ? fmtInt(c.raw) : fmt(c.raw)}`, ...tooltip } },
+      },
+    },
+  });
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   CSV LOADING
-═══════════════════════════════════════════════════════════════════════ */
+/* How many records in each exact Jira status, coloured by bucket */
+function statusChart(id, rows) {
+  const by = Object.entries(groupBy(rows, r => r.status))
+    .sort(([a, x], [b, y]) => BUCKETS.findIndex(k => k[0] === bucketOf(x[0])) - BUCKETS.findIndex(k => k[0] === bucketOf(y[0])) || y.length - x.length);
+  hbar(id, by.map(([s]) => s), [{ data: by.map(([, l]) => l.length), backgroundColor: by.map(([, l]) => BUCKET_COLOUR[bucketOf(l[0])]) }]);
+}
+
+/* One bar per owner / area, split by bucket: number of records or euros */
+function bucketChart(id, rows, keyOf, measure = l => l.length, format = fmtInt) {
+  const by = Object.entries(groupBy(rows, keyOf)).filter(([, l]) => measure(l) > 0).sort((a, b) => measure(b[1]) - measure(a[1]));
+  hbar(id, by.map(([k]) => k), BUCKETS.map(([k, label, colour]) => ({ label, backgroundColor: colour, data: by.map(([, l]) => measure(inBucket(l, k))) })), { stacked: true, format });
+}
+
+/* 100% stacked bar per year. 100 % of 5 records is not 100 % of 100, so the bars show each
+   year's total, the count in every segment, and a warning under the chart when a year is small. */
+function yearShareChart(id, byYear) {
+  const years = Object.keys(byYear), tot = years.map(y => byYear[y].length);
+  hbar(id, years.map((y, i) => [y, `${fmtInt(tot[i])} exp.`]),
+    BUCKETS.map(([k, label, colour]) => {
+      const counts = years.map(y => inBucket(byYear[y], k).length);
+      return { label, counts, backgroundColor: colour, data: counts.map((c, i) => tot[i] ? c * 100 / tot[i] : 0) };
+    }),
+    { stacked: true, share: true, tooltip: {
+        title: c => `${years[c[0].dataIndex]} · ${fmtInt(tot[c[0].dataIndex])} expedientes`,
+        label: c => ` ${c.dataset.label}: ${fmtInt(c.dataset.counts[c.dataIndex])} de ${fmtInt(tot[c.dataIndex])} (${Math.round(c.raw)} %)`,
+    } });
+  const small = years.filter((y, i) => tot[i] > 0 && tot[i] < 20);
+  $(id + '-note').textContent = small.length
+    ? `Ojo, pocos expedientes: ${small.map(y => `en ${y} cada uno es un ${Math.round(100 / byYear[y].length)} % de su barra`).join('; ')}.` : '';
+}
+
+/* ═══ DATA ═══ */
 /* Last commit touching datos/ on GitHub; falls back to the CSV's Last-Modified (local server). */
 async function dataDate() {
   try {
@@ -769,700 +303,244 @@ async function dataDate() {
   return null;
 }
 
-function loadCSV(path) {
-  return new Promise((resolve, reject) => {
-    Papa.parse(path, {
-      download: true,
-      header: true,
-      skipEmptyLines: true,
-      complete: r => resolve(r.data),
-      error: reject
-    });
-  });
-}
+const loadCSV = path => new Promise((resolve, reject) =>
+  Papa.parse(DATA_PATH + path, { download: true, header: true, skipEmptyLines: true, complete: r => resolve(r.data), error: reject }));
 
-function normPE(row) {
+/* 2024 has no amounts in Jira; 2025 and 2026 name the RC field differently */
+function norm(row, year) {
+  const text = k => (row[k] || '').trim().replace(/\t/g, ' ');
+  const money = k => text(k) === '' ? null : parseFloat(text(k));
   return {
-    key:    row['Clave de incidencia']?.trim(),
-    summary:row['Resumen']?.trim(),
-    owner:  row['Persona asignada']?.trim(),
-    status: row['Estado']?.trim(),
+    year,
+    key: text('Clave de incidencia'), summary: text('Resumen'), owner: text('Persona asignada'),
+    area: text('Parent summary'), status: text('Estado'),
+    amount: money('Campo personalizado (Crédito RC / expediente)') ?? money('Campo personalizado (Crédito RC)'),
+    budget: money('Campo personalizado (Crédito presupuesto original)'),
   };
 }
 
-function normP24(row) {
+/* ═══ PANELS ═══ */
+const FILTERS = p => select(`${p}-person`, 'Concejal', 'Todos') + (p === 'pe' ? '' : select(`${p}-area`, 'Área', 'Todas')) + select(`${p}-status`, 'Avance', 'Todos');
+function filtered(p, rows) {
+  const [person, area, status] = ['person', 'area', 'status'].map(k => $(`${p}-${k}`)?.value);
+  return rows.filter(r => (!person || r.owner === person) && (!area || r.area === area) && (!status || bucketOf(r) === status));
+}
+
+const budgetPanel = y => {
+  const p = 'p' + y;
   return {
-    year:   2024,
-    key:    row['Clave de incidencia']?.trim(),
-    summary:row['Resumen']?.trim(),
-    owner:  row['Persona asignada']?.trim(),
-    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
-    status: row['Estado']?.trim(),
-    amount: null,
-  };
-}
-
-function normP25(row) {
-  const raw = (row['Campo personalizado (Crédito RC / expediente)'] || '').trim();
-  return {
-    year:   2025,
-    key:    row['Clave de incidencia']?.trim(),
-    summary:row['Resumen']?.trim(),
-    owner:  row['Persona asignada']?.trim(),
-    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
-    status: row['Estado']?.trim(),
-    amount: raw !== '' ? parseFloat(raw) : null,
-  };
-}
-
-function normP26(row) {
-  const raw = (row['Campo personalizado (Crédito RC)'] || '').trim();
-  return {
-    year:   2026,
-    key:    row['Clave de incidencia']?.trim(),
-    summary:row['Resumen']?.trim(),
-    owner:  row['Persona asignada']?.trim(),
-    area:   (row['Parent summary'] || '').trim().replace(/\t/g,' '),
-    status: row['Estado']?.trim(),
-    amount: raw !== '' ? parseFloat(raw) : null,
-  };
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   POPULATE SELECTS
-═══════════════════════════════════════════════════════════════════════ */
-function populateSelect(id, values, allLabel = 'Todos') {
-  const sel = document.getElementById(id);
-  if (!sel) return;
-  const cur = sel.value;
-  // keep first (blank) option
-  while (sel.options.length > 1) sel.remove(1);
-  values.forEach(v => {
-    const o = new Option(v, v);
-    sel.add(o);
-  });
-  sel.value = cur;
-}
-
-function uniqueSorted(arr, fn) {
-  return [...new Set(arr.map(fn).filter(Boolean))].sort();
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   KPI ROW (global)
-═══════════════════════════════════════════════════════════════════════ */
-function renderGlobalKPIs() {
-  const { pe, p24, p25, p26 } = DATA;
-  const peRealizado = pe.filter(r => r.status === 'REALIZADO').length;
-  const peTotal = pe.length;
-  const p25Total = sumAmount(p25.filter(r => r.amount != null));
-  const p25Done  = sumAmount(p25.filter(r => r.status === 'FINALIZADO' && r.amount != null));
-  const p26Total = sumAmount(p26.filter(r => r.amount != null));
-  const p26Done  = sumAmount(p26.filter(r => r.status === 'FINALIZADO' && r.amount != null));
-
-  const kpis = [
-    { label: 'Compromisos electorales', value: fmtInt(peTotal), sub: `${peRealizado} realizados` },
-    { label: 'Expedientes 2024', value: fmtInt(p24.length), sub: `${p24.filter(r=>r.status==='Terminado').length} terminados` },
-    { label: 'Expedientes 2025', value: fmtInt(p25.length), sub: `${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
-    { label: 'Expedientes 2026', value: fmtInt(p26.length), sub: `${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
-  ];
-
-  document.getElementById('kpi-row').innerHTML = kpis.map(k => `
-    <div class="stat-card">
-      <p class="text-xs text-gray-500">${k.label}</p>
-      <p class="text-xl font-bold text-gray-800">${k.value}</p>
-      <p class="text-xs text-gray-400">${k.sub}</p>
-    </div>`).join('');
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: PROGRAMA ELECTORAL
-═══════════════════════════════════════════════════════════════════════ */
-let peGroupMode = 'status';
-
-function renderPE() {
-  const person = document.getElementById('pe-filter-person')?.value || '';
-  const search = (document.getElementById('pe-search')?.value || '').toLowerCase();
-  let rows = DATA.pe;
-  if (person) rows = rows.filter(r => r.owner === person);
-
-  /* status doughnut */
-  const byStatus = groupBy(rows, r => r.status);
-  const statusLabels = Object.keys(byStatus);
-  makeChart('chart-pe-status', 'doughnut',
-    statusLabels,
-    [{
-      data: statusLabels.map(s => byStatus[s].length),
-      backgroundColor: statusLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
-      borderWidth: 1,
-    }],
-    { extra: { plugins: { legend: { position:'right' } } } }
-  );
-
-  /* owner bar */
-  const owners = uniqueSorted(DATA.pe, r => r.owner);
-  const statusKeys = ['REALIZADO','EN PROGRESO','PENDIENTE DE EJECUTAR','CUMPLIDO PARCIALMENTE','BLOQUEO DE TERCEROS','BLOQUEO INTERNO','NO CUMPLIDO','RECHAZADO'];
-  makeChart('chart-pe-owner', 'bar',
-    owners,
-    statusKeys.map((s, i) => ({
-      label: s,
-      data: owners.map(o => (groupBy(rows.filter(r => r.owner === o), r => r.status)[s] || []).length),
-      backgroundColor: STATUS_COLOURS[s] || '#cbd5e1',
-    })),
-    { extra: { scales: { x: { stacked: true }, y: { stacked: true } },
-               plugins: { legend: { position:'bottom', labels:{ font:{size:10} } } } } }
-  );
-
-  /* table */
-  let tableRows = rows;
-  if (search) tableRows = tableRows.filter(r =>
-    r.summary?.toLowerCase().includes(search) ||
-    r.key?.toLowerCase().includes(search) ||
-    r.owner?.toLowerCase().includes(search) ||
-    r.status?.toLowerCase().includes(search)
-  );
-  tableRows = applySort('pe-table-body', tableRows);
-  const tbody = document.getElementById('pe-table-body');
-  tbody.innerHTML = tableRows.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-sm">${r.owner}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-    </tr>`).join('');
-  applySortIndicators('pe-table-body');
-  document.getElementById('pe-table-footer').textContent =
-    `Mostrando ${tableRows.length} de ${rows.length} compromisos`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: PRESUPUESTO 2024
-═══════════════════════════════════════════════════════════════════════ */
-function renderP24() {
-  const person = document.getElementById('p24-filter-person')?.value || '';
-  const area   = document.getElementById('p24-filter-area')?.value   || '';
-  const search = (document.getElementById('p24-search')?.value || '').toLowerCase();
-  let rows = DATA.p24;
-  if (person) rows = rows.filter(r => r.owner === person);
-  if (area)   rows = rows.filter(r => r.area  === area);
-
-  document.getElementById('p24-total-count').textContent = fmtInt(rows.length);
-
-  /* group bar */
-  const p24GroupMode = document.querySelector('#tab-presupuesto24 .group-btn.active')?.dataset.group || 'owner';
-  const groupKey = p24GroupMode === 'owner' ? 'owner' : 'area';
-  const groups = uniqueSorted(rows, r => r[groupKey]);
-  makeChart('chart-p24-group', 'bar',
-    groups,
-    [{ label:'Expedientes', data: groups.map(g => rows.filter(r => r[groupKey] === g).length),
-       backgroundColor: '#10b981' }],
-    { extra: { scales: { x: { ticks: { maxRotation: 45 } } }, plugins: { legend: { display:false } } } }
-  );
-
-  /* area bar */
-  const areas = uniqueSorted(rows, r => r.area);
-  makeChart('chart-p24-area', 'bar',
-    areas,
-    [{ label:'Expedientes', data: areas.map(a => rows.filter(r => r.area === a).length),
-       backgroundColor: '#6366f1' }],
-    { extra: { scales: { x: { ticks: { maxRotation: 45 } } }, plugins: { legend: { display:false } } } }
-  );
-
-  /* table */
-  let tableRows = rows;
-  if (search) tableRows = tableRows.filter(r =>
-    r.summary?.toLowerCase().includes(search) ||
-    r.key?.toLowerCase().includes(search) ||
-    r.owner?.toLowerCase().includes(search) ||
-    r.area?.toLowerCase().includes(search)
-  );
-  tableRows = applySort('p24-table-body', tableRows);
-  document.getElementById('p24-table-body').innerHTML = tableRows.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-sm">${r.owner}</td>
-      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-    </tr>`).join('');
-  applySortIndicators('p24-table-body');
-  document.getElementById('p24-table-footer').textContent =
-    `Mostrando ${tableRows.length} de ${rows.length} expedientes`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: PRESUPUESTO 2025
-═══════════════════════════════════════════════════════════════════════ */
-function renderP25() {
-  const person = document.getElementById('p25-filter-person')?.value || '';
-  const area   = document.getElementById('p25-filter-area')?.value   || '';
-  const search = (document.getElementById('p25-search')?.value || '').toLowerCase();
-  let rows = DATA.p25;
-  if (person) rows = rows.filter(r => r.owner === person);
-  if (area)   rows = rows.filter(r => r.area  === area);
-
-  /* KPI mini cards */
-  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
-  const doneAmt  = sumAmount(rows.filter(r => r.status === 'FINALIZADO' && r.amount != null));
-  const execAmt  = sumAmount(rows.filter(r => r.status === 'EN EJECUCIÓN / COMPRA' && r.amount != null));
-  document.getElementById('p25-total').textContent = fmt(totalAmt);
-  document.getElementById('p25-done').textContent  = fmt(doneAmt);
-  document.getElementById('p25-exec').textContent  = fmt(execAmt);
-
-  /* group bar */
-  const p25GroupMode = document.querySelector('#tab-presupuesto25 .group-btn.active')?.dataset.group || 'owner';
-  const groupKey = p25GroupMode === 'owner' ? 'owner' : 'area';
-  const groups = uniqueSorted(rows, r => r[groupKey]);
-  const statuses = ['FINALIZADO', 'EN EJECUCIÓN / COMPRA'];
-  makeChart('chart-p25-group', 'bar',
-    groups,
-    statuses.map(s => ({
-      label: s,
-      data: groups.map(g => sumAmount(rows.filter(r => r[groupKey] === g && r.status === s && r.amount != null))),
-      backgroundColor: STATUS_COLOURS[s],
-    })),
-    { money: true, extra: {
-        scales: { x: { stacked: false, ticks: { maxRotation: 45 } }, y: { stacked: false } },
-        plugins: { legend: { position:'top' } }
-      }
-    }
-  );
-
-  /* status doughnut */
-  const byStatus = groupBy(rows, r => r.status);
-  const sLabels = Object.keys(byStatus);
-  makeChart('chart-p25-status', 'doughnut',
-    sLabels,
-    [{ data: sLabels.map(s => byStatus[s].length),
-       backgroundColor: sLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
-       borderWidth: 1 }],
-    { extra: { plugins: { legend: { position:'right' } } } }
-  );
-
-  /* table */
-  let tableRows = rows;
-  if (search) tableRows = tableRows.filter(r =>
-    r.summary?.toLowerCase().includes(search) ||
-    r.key?.toLowerCase().includes(search) ||
-    r.owner?.toLowerCase().includes(search) ||
-    r.area?.toLowerCase().includes(search)
-  );
-  tableRows = applySort('p25-table-body', tableRows);
-  const tbody = document.getElementById('p25-table-body');
-  tbody.innerHTML = tableRows.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-sm">${r.owner}</td>
-      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
-    </tr>`).join('');
-  applySortIndicators('p25-table-body');
-  document.getElementById('p25-table-footer').textContent =
-    `Mostrando ${tableRows.length} de ${rows.length} expedientes · Total mostrado: ${fmt(sumAmount(tableRows.filter(r=>r.amount!=null)))}`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: PRESUPUESTO 2026
-═══════════════════════════════════════════════════════════════════════ */
-function renderP26() {
-  const person = document.getElementById('p26-filter-person')?.value || '';
-  const area   = document.getElementById('p26-filter-area')?.value   || '';
-  const search = (document.getElementById('p26-search')?.value || '').toLowerCase();
-  let rows = DATA.p26;
-  if (person) rows = rows.filter(r => r.owner === person);
-  if (area)   rows = rows.filter(r => r.area  === area);
-
-  /* KPI mini cards */
-  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
-  const doneAmt  = sumAmount(rows.filter(r => r.status === 'FINALIZADO' && r.amount != null));
-  const execAmt  = sumAmount(rows.filter(r => r.status === 'EN EJECUCIÓN / COMPRA' && r.amount != null));
-  document.getElementById('p26-total').textContent = fmt(totalAmt);
-  document.getElementById('p26-done').textContent  = fmt(doneAmt);
-  document.getElementById('p26-exec').textContent  = fmt(execAmt);
-
-  /* group bar */
-  const p26GroupMode = document.querySelector('#tab-presupuesto26 .group-btn.active')?.dataset.group || 'owner';
-  const groupKey = p26GroupMode === 'owner' ? 'owner' : 'area';
-  const groups = uniqueSorted(rows, r => r[groupKey]);
-  const statuses = ['FINALIZADO', 'EN EJECUCIÓN / COMPRA'];
-  makeChart('chart-p26-group', 'bar',
-    groups,
-    statuses.map(s => ({
-      label: s,
-      data: groups.map(g => sumAmount(rows.filter(r => r[groupKey] === g && r.status === s && r.amount != null))),
-      backgroundColor: STATUS_COLOURS[s],
-    })),
-    { money: true, extra: {
-        scales: { x: { stacked: false, ticks: { maxRotation: 45 } }, y: { stacked: false } },
-        plugins: { legend: { position:'top' } }
-      }
-    }
-  );
-
-  /* status doughnut */
-  const byStatus = groupBy(rows, r => r.status);
-  const sLabels = Object.keys(byStatus);
-  makeChart('chart-p26-status', 'doughnut',
-    sLabels,
-    [{ data: sLabels.map(s => byStatus[s].length),
-       backgroundColor: sLabels.map(s => STATUS_COLOURS[s] || '#cbd5e1'),
-       borderWidth: 1 }],
-    { extra: { plugins: { legend: { position:'right' } } } }
-  );
-
-  /* table */
-  let tableRows = rows;
-  if (search) tableRows = tableRows.filter(r =>
-    r.summary?.toLowerCase().includes(search) ||
-    r.key?.toLowerCase().includes(search) ||
-    r.owner?.toLowerCase().includes(search) ||
-    r.area?.toLowerCase().includes(search)
-  );
-  tableRows = applySort('p26-table-body', tableRows);
-  const tbody = document.getElementById('p26-table-body');
-  tbody.innerHTML = tableRows.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-sm">${r.owner}</td>
-      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
-    </tr>`).join('');
-  applySortIndicators('p26-table-body');
-  document.getElementById('p26-table-footer').textContent =
-    `Mostrando ${tableRows.length} de ${rows.length} expedientes · Total mostrado: ${fmt(sumAmount(tableRows.filter(r=>r.amount!=null)))}`;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: COMPARATIVA
-═══════════════════════════════════════════════════════════════════════ */
-function renderComparativa() {
-  const person = document.getElementById('cmp-filter-person')?.value || '';
-  const byYear = { 2024: DATA.p24, 2025: DATA.p25, 2026: DATA.p26 };
-  if (person) for (const y in byYear) byYear[y] = byYear[y].filter(r => r.owner === person);
-  const years = Object.keys(byYear);
-  const all = Object.values(byYear).flat();
-  const YEAR_COLOURS = { 2024: '#cbd5e1', 2025: '#94a3b8', 2026: '#3b82f6' };
-
-  years.forEach(y => { document.getElementById('cmp-count' + y.slice(2)).textContent = fmtInt(byYear[y].length); });
-
-  /* one bar per year for every area / person */
-  const perYear = (id, keyOf, extra = {}) => {
-    const keys = [...new Set(all.map(keyOf))].sort();
-    makeChart(id, 'bar', keys,
-      years.map(y => {
-        const by = groupBy(byYear[y], keyOf);
-        return { label: y, data: keys.map(k => (by[k] || []).length), backgroundColor: YEAR_COLOURS[y] };
-      }),
-      { extra: { plugins: { legend: { position: 'top' } }, ...extra } }
-    );
-  };
-  perYear('chart-cmp-person', r => r.owner);
-  /* ~50 programs × 3 years only read as horizontal bars, with room for every name */
-  document.getElementById('chart-cmp-area-wrap').style.height = `${80 + new Set(all.map(r => r.area)).size * 30}px`;
-  perYear('chart-cmp-area', r => r.area, {
-    indexAxis: 'y',
-    maintainAspectRatio: false,
-    scales: {
-      x: { position: 'top', ticks: { precision: 0 } },
-      y: { ticks: { autoSkip: false, font: { size: 11 } } },
+    title: `Presupuesto ${y}`,
+    html: `<div class="flex flex-wrap gap-3 items-end">${FILTERS(p)}${toggle(`${p}-group`, 'Agrupar por', [['owner', 'Concejal'], ['area', 'Área']])}</div>
+      <div id="${p}-kpi" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div class="grid lg:grid-cols-2 gap-6 items-start">
+        ${chartCard(`${p}-chart-group`, y === 2024 ? 'Expedientes por grupo' : 'Crédito RC por grupo', y === 2024 ? '' : 'Solo cuentan los expedientes que ya tienen crédito RC.')}
+        ${chartCard(`${p}-chart-status`, 'Expedientes por estado')}</div>
+      ${tableCard(`${p}-table`, `Expedientes ${y}`, ['key', 'summary', 'owner', 'area', 'status', ...(y === 2024 ? [] : ['amount'])])}`,
+    render() {
+      const rows = filtered(p, DATA[y]), done = inBucket(rows, 'hecho'), run = inBucket(rows, 'marcha');
+      const withAmount = rows.filter(r => r.amount > 0).length;
+      $(`${p}-kpi`).innerHTML = (y === 2024 ? [
+        ['Expedientes', fmtInt(rows.length)],
+        ['Hechos', fmtInt(done.length), `${pct(done.length, rows.length)} del total`],
+        ['Aplazados a otro año', fmtInt(inBucket(rows, 'aplazado').length), `${pct(inBucket(rows, 'aplazado').length, rows.length)} del total`],
+      ] : [
+        ['Expedientes', fmtInt(rows.length), progress(rows)],
+        ...(y === 2026 ? [['Presupuesto inicial', fmt(rows.reduce((t, r) => t + (r.budget || 0), 0)), 'Crédito original del presupuesto']] : []),
+        ['Crédito RC', fmt(sumAmount(rows)), `${fmtInt(withAmount)} de ${fmtInt(rows.length)} expedientes con importe`],
+        ['RC de lo hecho', fmt(sumAmount(done)), `${pct(sumAmount(done), sumAmount(rows))} del crédito RC`],
+        ...(y === 2025 ? [['RC en marcha', fmt(sumAmount(run)), `${pct(sumAmount(run), sumAmount(rows))} del crédito RC`]] : []),
+      ]).map(statCard).join('');
+      const group = toggleValue(`${p}-group`);
+      bucketChart(`${p}-chart-group`, rows, r => r[group], ...(y === 2024 ? [] : [sumAmount, fmtShort]));
+      statusChart(`${p}-chart-status`, rows);
+      fillTable(`${p}-table`, rows);
     },
-  });
-
-  yearShareChart('chart-cmp-status', byYear,
-    BUCKETS.map(([k, label, colour]) => [label, colour, r => bucketOf(r.status) === k]));
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: FICHA CONCEJAL
-═══════════════════════════════════════════════════════════════════════ */
-function renderScorecard() {
-  const person = document.getElementById('sc-filter-person')?.value || '';
-  const content = document.getElementById('sc-content');
-  if (!person) { content.classList.add('hidden'); return; }
-  content.classList.remove('hidden');
-
-  const pe  = DATA.pe.filter(r => r.owner === person);
-  const p24 = DATA.p24.filter(r => r.owner === person);
-  const p25 = DATA.p25.filter(r => r.owner === person);
-  const p26 = DATA.p26.filter(r => r.owner === person);
-  const money = rows => `${fmt(sumAmount(rows.filter(r => r.status === 'FINALIZADO')))} finalizado`;
-
-  document.getElementById('sc-kpi-row').innerHTML = [
-    { label:'Compromisos electorales', value: fmtInt(pe.length), sub: `${pe.filter(r=>r.status==='REALIZADO').length} realizados` },
-    { label:'Expedientes 2024', value: fmtInt(p24.length), sub:`${p24.filter(r=>r.status==='Terminado').length} terminados` },
-    { label:'Expedientes 2025', value: fmtInt(p25.length), sub:`${p25.filter(r=>r.status==='FINALIZADO').length} finalizados` },
-    { label:'Expedientes 2026', value: fmtInt(p26.length), sub:`${p26.filter(r=>r.status==='FINALIZADO').length} finalizados` },
-    { label:'Importe 2025 (crédito RC)', value: fmt(sumAmount(p25)), sub: money(p25) },
-    { label:'Importe 2026 (crédito RC)', value: fmt(sumAmount(p26)), sub: money(p26) },
-  ].map(k => `
-    <div class="stat-card">
-      <p class="text-xs text-gray-500">${k.label}</p>
-      <p class="text-xl font-bold text-gray-800">${k.value}</p>
-      <p class="text-xs text-gray-400">${k.sub}</p>
-    </div>`).join('');
-
-  /* status doughnuts */
-  [['chart-sc-pe', pe], ['chart-sc-p24', p24], ['chart-sc-p25', p25], ['chart-sc-p26', p26]].forEach(([id, rows]) => {
-    const byStatus = groupBy(rows, r => r.status);
-    const labels = Object.keys(byStatus);
-    makeChart(id, 'doughnut', labels,
-      [{ data: labels.map(s => byStatus[s].length),
-         backgroundColor: labels.map(s => STATUS_COLOURS[s] || '#cbd5e1'), borderWidth: 1 }],
-      { extra: { plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } } }
-    );
-  });
-
-  /* PE commitments table */
-  const sortedPe = applySort('sc-pe-table', pe);
-  document.getElementById('sc-pe-table').innerHTML = sortedPe.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-sm">${r.summary}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-    </tr>`).join('');
-  applySortIndicators('sc-pe-table');
-  document.getElementById('sc-pe-table-footer').textContent =
-    `${pe.length} compromisos · ${pe.filter(r=>r.status==='REALIZADO').length} realizados · ${pe.filter(r=>r.status==='EN PROGRESO').length} en progreso`;
-
-  /* combined investments table */
-  const allInv = [
-    ...p24.map(r => ({ ...r, year: 2024 })),
-    ...p25.map(r => ({ ...r, year: 2025 })),
-    ...p26.map(r => ({ ...r, year: 2026 })),
-  ];
-  const sortedInv = applySort('sc-inv-table', allInv);
-  document.getElementById('sc-inv-table').innerHTML = sortedInv.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-xs text-gray-500">${r.area}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
-    </tr>`).join('');
-  applySortIndicators('sc-inv-table');
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB: DETALLE POR ÁREA
-═══════════════════════════════════════════════════════════════════════ */
-function renderArea() {
-  const area = document.getElementById('da-filter-area')?.value || '';
-  const yearBtn = document.querySelector('.year-btn.active')?.dataset.year || 'all';
-  const content = document.getElementById('da-content');
-  if (!area) { content.classList.add('hidden'); return; }
-  content.classList.remove('hidden');
-
-  let rows = [...DATA.p24, ...DATA.p25, ...DATA.p26].filter(r => r.area === area);
-
-  /* year-by-year progress (ignores the year buttons on purpose) */
-  const years = [2024, 2025, 2026].filter(y => rows.some(r => r.year === y));
-  const byYear = Object.fromEntries(years.map(y => [y, rows.filter(r => r.year === y)]));
-  const pct = (list, keys) => list.length ? list.filter(r => keys.includes(bucketOf(r.status))).length * 100 / list.length : 0;
-  const pctTxt = v => `${Math.round(v)} %`;
-  const moving = y => pct(byYear[y], ['hecho', 'marcha']);
-  document.getElementById('da-years-title').textContent = years.length > 1
-    ? `Hecho o en marcha: ${years.map(y => `${pctTxt(moving(y))} en ${y} (de ${fmtInt(byYear[y].length)})`).join(' · ')}`
-    : `Hecho o en marcha en ${years[0]}: ${pctTxt(moving(years[0]))}`;
-  document.getElementById('da-years-kpi').innerHTML = years.map(y => {
-    const list = byYear[y];
-    const done = list.filter(r => bucketOf(r.status) === 'hecho').length;
-    const run  = list.filter(r => bucketOf(r.status) === 'marcha').length;
-    return `<div class="rounded-xl bg-gray-50 p-4">
-      <p class="text-xs text-gray-500">${y} · ${fmtInt(list.length)} expedientes</p>
-      <p class="text-3xl font-bold text-gray-800">${pctTxt(moving(y))}</p>
-      <p class="text-xs text-gray-500">${done} hechos · ${run} en marcha</p>
-    </div>`;
-  }).join('');
-  yearShareChart('chart-da-years', byYear,
-    BUCKETS.map(([k, label, colour]) => [label, colour, r => bucketOf(r.status) === k]));
-
-  if (yearBtn !== 'all') rows = rows.filter(r => String(r.year) === yearBtn);
-
-  const totalAmt = sumAmount(rows.filter(r => r.amount != null));
-  document.getElementById('da-kpi-row').innerHTML = [
-    { label:'Expedientes', value: fmtInt(rows.length) },
-    { label:'Importe total', value: fmt(totalAmt) },
-    { label:'Concejales', value: fmtInt(uniqueSorted(rows, r=>r.owner).length) },
-  ].map(k => `
-    <div class="stat-card">
-      <p class="text-xs text-gray-500">${k.label}</p>
-      <p class="text-xl font-bold text-gray-800">${k.value}</p>
-    </div>`).join('');
-
-  const byStatus = groupBy(rows, r => r.status);
-  const sLabels = Object.keys(byStatus);
-  makeChart('chart-da-status','bar', sLabels,
-    [{ data: sLabels.map(s => byStatus[s].length),
-       backgroundColor: sLabels.map(s => STATUS_COLOURS[s]||'#cbd5e1') }],
-    { extra:{ plugins:{ legend:{display:false} } } }
-  );
-
-  const sortedArea = applySort('da-table-body', rows);
-  document.getElementById('da-table-body').innerHTML = sortedArea.map(r => `
-    <tr class="table-row border-b">
-      <td class="px-4 py-2 text-xs font-bold text-gray-400">${r.year}</td>
-      <td class="px-4 py-2">${jiraLink(r.key)}</td>
-      <td class="px-4 py-2 max-w-xs">${r.summary}</td>
-      <td class="px-4 py-2 text-sm">${r.owner}</td>
-      <td class="px-4 py-2">${statusPill(r.status)}</td>
-      <td class="px-4 py-2 text-right font-mono text-sm">${r.amount != null ? fmt(r.amount) : '—'}</td>
-    </tr>`).join('');
-  applySortIndicators('da-table-body');
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TAB SWITCHING
-═══════════════════════════════════════════════════════════════════════ */
-const RENDER_FN = {
-  programa:      renderPE,
-  presupuesto24: renderP24,
-  presupuesto25: renderP25,
-  presupuesto26: renderP26,
-  comparativa:   renderComparativa,
-  concejal:      renderScorecard,
-  area:          renderArea,
+  };
 };
 
-function activateTab(name) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-  document.getElementById(`tab-${name}`).classList.remove('hidden');
-  RENDER_FN[name]?.();
+const PANELS = {
+  programa: {
+    title: 'Programa electoral',
+    html: `<div class="flex flex-wrap gap-3 items-end">${FILTERS('pe')}</div>
+      <div class="grid lg:grid-cols-2 gap-6 items-start">${chartCard('pe-chart-owner', 'Compromisos por concejal')}${chartCard('pe-chart-status', 'Compromisos por estado')}</div>
+      ${tableCard('pe-table', 'Listado de compromisos', ['key', 'summary', 'owner', 'status'])}`,
+    render() {
+      const rows = filtered('pe', DATA.pe);
+      bucketChart('pe-chart-owner', rows, r => r.owner);
+      statusChart('pe-chart-status', rows);
+      fillTable('pe-table', rows);
+    },
+  },
+  presupuesto24: budgetPanel(2024),
+  presupuesto25: budgetPanel(2025),
+  presupuesto26: budgetPanel(2026),
+  comparativa: {
+    title: 'Comparativa por años',
+    html: `<div class="flex flex-wrap gap-3 items-end">${select('cmp-person', 'Concejal', 'Todos')}</div>
+      <p class="text-sm text-stone-600">Vista de todo el ayuntamiento. Para un programa concreto, usa «Detalle por área».</p>
+      ${chartCard('cmp-chart-status', 'Avance de los expedientes por año (%)', 'Los estados de Jira de cada año agrupados en cinco, para poder compararlos.')}
+      ${chartCard('cmp-chart-owner', 'Expedientes por concejal y año')}${chartCard('cmp-chart-area', 'Expedientes por área y año')}`,
+    render() {
+      const rows = filtered('cmp', inv());
+      yearShareChart('cmp-chart-status', Object.fromEntries(YEARS.map(y => [y, rows.filter(r => r.year === y)])));
+      for (const key of ['owner', 'area']) {
+        const labels = uniqueSorted(rows, r => r[key]);
+        hbar(`cmp-chart-${key}`, labels, YEARS.map(y => ({ label: String(y), backgroundColor: YEAR_COLOURS[y],
+          data: labels.map(l => rows.filter(r => r.year === y && r[key] === l).length) })));
+      }
+    },
+  },
+  concejal: {
+    title: 'Ficha de concejal',
+    html: `${select('sc-person', 'Concejal', '— elige —')}
+      <p id="sc-empty" class="text-sm text-stone-600">Elige un concejal para ver sus compromisos e inversiones.</p>
+      <div id="sc-content" class="hidden space-y-6"><div id="sc-kpi" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div class="grid lg:grid-cols-2 gap-6 items-start">${chartCard('sc-chart-pe', 'Compromisos electorales')}${YEARS.map(y => chartCard(`sc-chart-${y}`, `Inversiones ${y}`)).join('')}</div>
+        ${tableCard('sc-inv', 'Inversiones 2024, 2025 y 2026', ['year', 'key', 'summary', 'area', 'status', 'amount'])}
+        ${tableCard('sc-pe', 'Compromisos electorales', ['key', 'summary', 'status'])}</div>`,
+    render() {
+      const person = $('sc-person').value;
+      $('sc-content').classList.toggle('hidden', !person);
+      $('sc-empty').classList.toggle('hidden', !!person);
+      if (!person) return;
+      const mine = Object.fromEntries(['pe', ...YEARS].map(k => [k, DATA[k].filter(r => r.owner === person)]));
+      $('sc-kpi').innerHTML = [
+        ['Compromisos electorales', fmtInt(mine.pe.length), progress(mine.pe)],
+        ...YEARS.map(y => [`Expedientes ${y}`, fmtInt(mine[y].length), progress(mine[y])]),
+        ...[2025, 2026].map(y => [`Crédito RC ${y}`, fmt(sumAmount(mine[y])), `${fmt(sumAmount(inBucket(mine[y], 'hecho')))} en lo hecho`]),
+      ].map(statCard).join('');
+      for (const k in mine) statusChart(`sc-chart-${k}`, mine[k]);
+      fillTable('sc-inv', YEARS.flatMap(y => mine[y]));
+      fillTable('sc-pe', mine.pe);
+    },
+  },
+  area: {
+    title: 'Detalle por área',
+    html: `<div class="flex flex-wrap gap-3 items-end">${select('da-area', 'Área presupuestaria', '— elige —')}${toggle('da-year', 'Año', [['', 'Todos'], ...YEARS.map(y => [y, y])])}</div>
+      <p id="da-empty" class="text-sm text-stone-600">Elige un área para ver cómo avanza cada año.</p>
+      <div id="da-content" class="hidden space-y-6"><div id="da-years" class="grid sm:grid-cols-3 gap-4"></div>
+        ${chartCard('da-chart-years', 'Avance por año (%)', '«En marcha» incluye ejecución, contratación, licitación, evaluación y concejalía propia.')}
+        <div id="da-kpi" class="grid sm:grid-cols-3 gap-4"></div>
+        ${chartCard('da-chart-status', 'Expedientes por estado')}
+        ${tableCard('da-table', 'Expedientes del área', ['year', 'key', 'summary', 'owner', 'status', 'amount'])}</div>`,
+    render() {
+      const area = $('da-area').value, year = toggleValue('da-year');
+      $('da-content').classList.toggle('hidden', !area);
+      $('da-empty').classList.toggle('hidden', !!area);
+      if (!area) return;
+      let rows = inv().filter(r => r.area === area);
+      /* year-by-year progress (ignores the year buttons on purpose) */
+      const byYear = groupBy(rows, r => r.year);
+      $('da-years').innerHTML = Object.entries(byYear).map(([y, l]) => [`Hecho o en marcha en ${y}`, pct(inBucket(l, 'hecho', 'marcha').length, l.length),
+        `De ${plural(l.length, 'expediente')}: ${progress(l)}`]).map(statCard).join('');
+      yearShareChart('da-chart-years', byYear);
+      if (year) rows = rows.filter(r => String(r.year) === year);
+      $('da-kpi').innerHTML = [['Expedientes', fmtInt(rows.length)], ['Crédito RC', fmt(sumAmount(rows)), '2024 no tiene importes'],
+        ['Concejales', fmtInt(uniqueSorted(rows, r => r.owner).length)]].map(statCard).join('');
+      statusChart('da-chart-status', rows);
+      fillTable('da-table', rows);
+    },
+  },
+};
+
+function renderSummary() {
+  $('kpi-row').innerHTML = [['Programa electoral', DATA.pe, 'programa', 'compromisos'],
+    ...YEARS.map(y => [`Presupuesto ${y}`, DATA[y], `presupuesto${y % 100}`, 'expedientes'])].map(([label, rows, tab, unit]) => {
+    const n = k => inBucket(rows, k).length;
+    return `<a href="#${tab}" class="stat-card hover:border-marca-naranja">
+      <span class="stat-label">${label}</span>
+      <span class="stat-value">${pct(n('hecho'), rows.length)} hecho</span>
+      <span class="flex h-3 rounded-full overflow-hidden my-1" aria-hidden="true">${BUCKETS.map(([k, , c]) =>
+        `<span style="width:${n(k) * 100 / rows.length}%;background:${c}"></span>`).join('')}</span>
+      <span class="text-xs text-stone-600">${n('hecho')} de ${rows.length} ${unit} · ${n('marcha')} en marcha</span></a>`;
+  }).join('');
+  $('kpi-legend').innerHTML = BUCKETS.map(([, label, c]) =>
+    `<li class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm" style="background:${c}"></span>${label}</li>`).join('');
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   INIT
-═══════════════════════════════════════════════════════════════════════ */
+/* ═══ TABS: the address bar carries the open tab, so it can be shared (…/dashboard/#presupuesto26) ═══ */
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function activateTab(name) {
+  if (!Object.hasOwn(PANELS, name)) name = 'programa';
+  tabs.forEach(t => {
+    const on = t.dataset.tab === name;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    if (on) t.parentElement.scrollTo({ left: t.offsetLeft - t.parentElement.offsetLeft - 40 });
+  });
+  for (const k in PANELS) $('tab-' + k).hidden = k !== name;
+  PANELS[name].render();
+}
+const openTab = name => { history.replaceState(null, '', '#' + name); activateTab(name); };
+
+function wire() {
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => openTab(t.dataset.tab));
+    t.addEventListener('keydown', e => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length];
+      next.focus({ preventScroll: true });
+      openTab(next.dataset.tab);
+    });
+  });
+  addEventListener('hashchange', () => activateTab(location.hash.slice(1)));
+
+  const panelOf = el => PANELS[el.closest('[role=tabpanel]').id.slice(4)];
+  $('panels').addEventListener('change', e => { if (e.target.matches('select')) panelOf(e.target).render(); });
+  $('panels').addEventListener('input', e => { if (e.target.matches('[type=search]')) fillTable(e.target.id.replace('-search', '')); });
+  $('panels').addEventListener('click', e => {
+    const btn = e.target.closest('.toggle-btn'), th = e.target.closest('th');
+    if (btn) {
+      [...btn.parentElement.children].forEach(b => b.setAttribute('aria-pressed', b === btn));
+      panelOf(btn).render();
+    } else if (th && e.target.closest('button')) {
+      const { table, col } = th.dataset, cur = TABLES[table].sort;
+      TABLES[table].sort = { col, dir: cur?.col === col ? -cur.dir : 1 };
+      fillTable(table);
+    }
+  });
+}
+
+/* ═══ INIT ═══ */
 async function init() {
   try {
-    const [peRaw, p24Raw, p25Raw, p26Raw] = await Promise.all([
-      loadCSV(DATA_PATH + 'programa-electoral.csv'),
-      loadCSV(DATA_PATH + 'presupuesto-2024.csv'),
-      loadCSV(DATA_PATH + 'presupuesto-2025.csv'),
-      loadCSV(DATA_PATH + 'presupuesto-2026.csv'),
-    ]);
-
-    DATA.pe  = peRaw.map(normPE);
-    DATA.p24 = p24Raw.map(normP24);
-    DATA.p25 = p25Raw.map(normP25);
-    DATA.p26 = p26Raw.map(normP26);
+    const [pe, ...years] = await Promise.all(['programa-electoral.csv', ...YEARS.map(y => `presupuesto-${y}.csv`)].map(loadCSV));
+    DATA.pe = pe.map(r => norm(r, null));
+    YEARS.forEach((y, i) => { DATA[y] = years[i].map(r => norm(r, y)); });
 
     /* One program per 4-digit code, named as in the newest year (2024 says «…AGUAS», 2025 «…AGUA») */
-    const inv = [...DATA.p24, ...DATA.p25, ...DATA.p26];
-    const programName = {};
-    const codeOf = r => r.area.match(/^\d{4}/)?.[0];
-    inv.forEach(r => { if (codeOf(r)) programName[codeOf(r)] = r.area; });
-    inv.forEach(r => { if (codeOf(r)) r.area = programName[codeOf(r)]; });
+    const programName = {}, codeOf = r => r.area.match(/^\d{4}/)?.[0];
+    inv().forEach(r => { if (codeOf(r)) programName[codeOf(r)] = r.area; });
+    inv().forEach(r => { if (codeOf(r)) r.area = programName[codeOf(r)]; });
 
-    /* populate selects */
-    const allPersonsPE  = uniqueSorted(DATA.pe, r => r.owner);
-    const allPersonsInv = uniqueSorted([...DATA.p24,...DATA.p25,...DATA.p26], r => r.owner);
-    const allAreasInv   = uniqueSorted([...DATA.p24,...DATA.p25,...DATA.p26], r => r.area);
-    const allAreas25    = uniqueSorted(DATA.p25, r => r.area);
-    const allAreas26    = uniqueSorted(DATA.p26, r => r.area);
-    const allAreas24    = uniqueSorted(DATA.p24, r => r.area);
-
-    populateSelect('pe-filter-person',  allPersonsPE);
-    populateSelect('p24-filter-person', allPersonsInv);
-    populateSelect('p24-filter-area',   allAreas24);
-    populateSelect('p25-filter-person', allPersonsInv);
-    populateSelect('p25-filter-area',   allAreas25);
-    populateSelect('p26-filter-person', allPersonsInv);
-    populateSelect('p26-filter-area',   allAreas26);
-    populateSelect('cmp-filter-person', allPersonsInv);
-    populateSelect('sc-filter-person',  allPersonsInv, '— elige —');
-    populateSelect('da-filter-area',    allAreasInv, '— elige —');
+    $('panels').innerHTML = Object.entries(PANELS).map(([k, p]) =>
+      `<section id="tab-${k}" role="tabpanel" aria-labelledby="t-${k}" hidden><div class="space-y-6 pt-6">${heading(k, p.title)}${p.html}</div></section>`).join('');
+    const options = (id, values) => values.forEach(v => $(id).add(Array.isArray(v) ? new Option(v[1], v[0]) : new Option(v)));
+    const owner = r => r.owner, area = r => r.area;
+    options('pe-person', uniqueSorted(DATA.pe, owner));
+    YEARS.forEach(y => { options(`p${y}-person`, uniqueSorted(DATA[y], owner)); options(`p${y}-area`, uniqueSorted(DATA[y], area)); });
+    ['pe', ...YEARS.map(y => 'p' + y)].forEach(p => options(`${p}-status`, BUCKETS));
+    options('cmp-person', uniqueSorted(inv(), owner));
+    options('sc-person', uniqueSorted([...DATA.pe, ...inv()], owner));
+    options('da-area', uniqueSorted(inv(), area));
 
     /* header date: when the data last changed, not when the page loaded */
-    dataDate().then(d => {
-      document.getElementById('hdr-last-update').textContent =
-        d ? `Datos actualizados: ${d.toLocaleDateString('es-ES')}` : '';
-    });
+    dataDate().then(d => { if (d) $('hdr-last-update').textContent = `Datos actualizados: ${d.toLocaleDateString('es-ES')}`; });
 
-    renderGlobalKPIs();
-
-    /* show app */
-    document.getElementById('loading').style.display = 'none';
-    document.getElementById('app').classList.remove('hidden');
-
-    activateTab('programa');
-
+    await document.fonts.load('600 11px Montserrat').catch(() => {});  /* charts draw text once */
+    renderSummary();
+    wire();
+    $('loading').remove();
+    $('app').classList.remove('hidden');
+    activateTab(location.hash.slice(1));
   } catch (err) {
-    document.getElementById('loading').innerHTML = `
-      <div class="text-red-600 text-center p-8 max-w-md">
-        <p class="font-bold text-lg mb-2">Error al cargar los datos</p>
-        <p class="text-sm">${err.message}</p>
-        <p class="mt-4 text-xs text-gray-500">
-          Asegúrate de abrir el dashboard desde un servidor local.<br>
-          Ejemplo: <code>python -m http.server 8000</code> en la carpeta raíz <code>datos-jira/</code>
-        </p>
-      </div>`;
+    console.error(err);
+    $('loading').textContent = `No se han podido cargar los datos (${err.message}). Recarga la página. En local, ábrela con «python3 -m http.server» desde la raíz del repositorio.`;
   }
 }
-
-/* ═══════════════════════════════════════════════════════════════════════
-   EVENT LISTENERS
-═══════════════════════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', () => {
-  /* tab buttons */
-  document.querySelectorAll('.tab-btn').forEach(btn =>
-    btn.addEventListener('click', () => activateTab(btn.dataset.tab))
-  );
-
-  /* sortable headers */
-  initSortHeaders();
-
-  /* group-by buttons */
-  document.querySelectorAll('.group-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      const tabId = this.dataset.tab;
-      document.querySelectorAll(`.group-btn[data-tab="${tabId}"]`).forEach(b => {
-        b.classList.remove('active','bg-white');
-        b.classList.add('bg-gray-50');
-      });
-      this.classList.add('active','bg-white');
-      this.classList.remove('bg-gray-50');
-      RENDER_FN[tabId === 'pe' ? 'programa' : tabId === 'p24' ? 'presupuesto24' : tabId === 'p26' ? 'presupuesto26' : 'presupuesto25']?.();
-    });
-  });
-
-  /* year buttons */
-  document.querySelectorAll('.year-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('.year-btn').forEach(b => {
-        b.classList.remove('active','bg-white');
-        b.classList.add('bg-gray-50');
-      });
-      this.classList.add('active','bg-white');
-      this.classList.remove('bg-gray-50');
-      renderArea();
-    });
-  });
-
-  /* filters */
-  document.getElementById('pe-filter-person')?.addEventListener('change', renderPE);
-  document.getElementById('pe-search')?.addEventListener('input',  renderPE);
-  document.getElementById('p24-filter-person')?.addEventListener('change', renderP24);
-  document.getElementById('p24-filter-area')?.addEventListener('change',   renderP24);
-  document.getElementById('p24-search')?.addEventListener('input',         renderP24);
-  document.getElementById('p25-filter-person')?.addEventListener('change', renderP25);
-  document.getElementById('p25-filter-area')?.addEventListener('change',   renderP25);
-  document.getElementById('p25-search')?.addEventListener('input',         renderP25);
-  document.getElementById('p26-filter-person')?.addEventListener('change', renderP26);
-  document.getElementById('p26-filter-area')?.addEventListener('change',   renderP26);
-  document.getElementById('p26-search')?.addEventListener('input',         renderP26);
-  document.getElementById('cmp-filter-person')?.addEventListener('change', renderComparativa);
-  document.getElementById('sc-filter-person')?.addEventListener('change',  renderScorecard);
-  document.getElementById('da-filter-area')?.addEventListener('change',    renderArea);
-
-  init();
-});
+init();
 </script>
 </body>
 </html>

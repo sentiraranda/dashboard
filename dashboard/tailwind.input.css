@@ -3,7 +3,13 @@
 @tailwind utilities;
 
 @layer components {
-  .tab-btn.active  { @apply bg-white text-blue-700 shadow font-semibold; }
-  .stat-card       { @apply bg-white rounded-2xl shadow p-5 flex flex-col gap-1; }
-  .pill            { @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium; }
+  .tab-btn         { @apply relative flex-none px-4 py-3 text-sm font-semibold text-stone-600 whitespace-nowrap hover:text-marca-tinta; }
+  .card            { @apply bg-white rounded-2xl border border-stone-200 shadow-sm; }
+  .stat-card       { @apply card p-4 sm:p-5 flex flex-col gap-1; }
+  .stat-label      { @apply text-xs font-medium text-stone-600; }
+  .stat-value      { @apply text-xl sm:text-2xl font-extrabold text-marca-tinta; }
+  .field           { @apply border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white max-w-full; }
+  .toggle-btn      { @apply px-3 py-2 bg-white text-stone-600; }
+  .toggle-btn[aria-pressed="true"] { @apply bg-marca-tinta text-white font-semibold; }
+  .pill            { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 }
